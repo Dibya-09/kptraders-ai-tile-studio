@@ -1,0 +1,730 @@
+{
+  "kothari-p01": {
+    "id": "kothari-p01",
+    "brand": "C.V.S. Distributors",
+    "category": "wall",
+    "name": "CVS Distributors Cover Page",
+    "finish": "Natural Matte",
+    "isCoverOrLogoPage": true
+  },
+  "kothari-p02": {
+    "id": "kothari-p02",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "Glossy Floral Brick 3058",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p03": {
+    "id": "kothari-p03",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "Dolphin Arch Theme 3149",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p04": {
+    "id": "kothari-p04",
+    "brand": "LEXO+ (Kothari)",
+    "category": "wall",
+    "name": "3D Geometric Squares 3203",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p05": {
+    "id": "kothari-p05",
+    "brand": "LEXO+ (Kothari)",
+    "category": "kitchen",
+    "name": "Cocktail and Fruits 3204",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p06": {
+    "id": "kothari-p06",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "3204 Geometric Blue Glossy Wall Tile",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p07": {
+    "id": "kothari-p07",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "3349 Royal Blue Waves Glossy Tile",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p08": {
+    "id": "kothari-p08",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "653 Grey Stone Bird Decor Tile",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p09": {
+    "id": "kothari-p09",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "3007 Beige Veined Marble Glossy Tile",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p10": {
+    "id": "kothari-p10",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "31025 Dark Green Marble Striped Tile",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p11": {
+    "id": "kothari-p11",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "Grey Floral Pillar Tile 3087",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p12": {
+    "id": "kothari-p12",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "Blue Floral Brick Tile 3503",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p13": {
+    "id": "kothari-p13",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "Birds on Branch Decor 20442",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p14": {
+    "id": "kothari-p14",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "3D White Flowers Tile 21212",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p15": {
+    "id": "kothari-p15",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "Chevron Pattern Brown Tile 21220",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p16": {
+    "id": "kothari-p16",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "Dolphin Aquatic Theme Tile 21237",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p17": {
+    "id": "kothari-p17",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "Geometric Mandala Ceramic Wall Tile 21240",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p18": {
+    "id": "kothari-p18",
+    "brand": "LEXO+ (Kothari)",
+    "category": "wall",
+    "name": "Black White Marble Stripes Tile 21302",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p19": {
+    "id": "kothari-p19",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "Beige Linear Polka Pattern Tile 21420",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p20": {
+    "id": "kothari-p20",
+    "brand": "LEXO+ (Kothari)",
+    "category": "bathroom",
+    "name": "Blue Floral Dot Motif Tile 4067",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p21": {
+    "id": "kothari-p21",
+    "brand": "LEXO+ (Kothari)",
+    "category": "temple",
+    "name": "Religious Blue Hanging Bell Tile 4067",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p22": {
+    "id": "kothari-p22",
+    "brand": "LEXO+ (Kothari)",
+    "category": "kitchen",
+    "name": "Kitchen Teapot Fruit Wall Tile 4031",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p23": {
+    "id": "kothari-p23",
+    "brand": "LEXO+ (Kothari)",
+    "category": "wall",
+    "name": "Blue Geo Decorative Wall Tile 4031",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p24": {
+    "id": "kothari-p24",
+    "brand": "LEXO+ (Kothari)",
+    "category": "kitchen",
+    "name": "Kitchen Crockery Decor Wall Tile 3370",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p25": {
+    "id": "kothari-p25",
+    "brand": "LEXO+ (Kothari)",
+    "category": "temple",
+    "name": "Pooja Om Swastik Wall Tile 3370",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p26": {
+    "id": "kothari-p26",
+    "brand": "LEXO+ (Kothari)",
+    "category": "kitchen",
+    "name": "Classic Teapot Pattern 4111",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p27": {
+    "id": "kothari-p27",
+    "brand": "LEXO+ (Kothari)",
+    "category": "kitchen",
+    "name": "Wooden Cabinet Concept 21182",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p28": {
+    "id": "kothari-p28",
+    "brand": "LEXO+ (Kothari)",
+    "category": "temple",
+    "name": "Maa Durga Pooja Tile 20415",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p29": {
+    "id": "kothari-p29",
+    "brand": "LEXO+ (Kothari)",
+    "category": "temple",
+    "name": "Traditional Diya Pooja Concept 21133",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p30": {
+    "id": "kothari-p30",
+    "brand": "LEXO+ (Kothari)",
+    "category": "kitchen",
+    "name": "Modern Dining Kitchen Decor 21133",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p31": {
+    "id": "kothari-p31",
+    "brand": "LEXO+ (Kothari)",
+    "category": "wall",
+    "name": "Woven Stone Weave 5001",
+    "finish": "Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p32": {
+    "id": "kothari-p32",
+    "brand": "LEXO+ (Kothari)",
+    "category": "wall",
+    "name": "Modern Geometric Tree 5008",
+    "finish": "Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p33": {
+    "id": "kothari-p33",
+    "brand": "LEXO+ (Kothari)",
+    "category": "wall",
+    "name": "Sienna Stone Weave 5011",
+    "finish": "Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p34": {
+    "id": "kothari-p34",
+    "brand": "LEXO+ (Kothari)",
+    "category": "wall",
+    "name": "Abstract Marble Geo 5021",
+    "finish": "Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p35": {
+    "id": "kothari-p35",
+    "brand": "LEXO+ (Kothari)",
+    "category": "wall",
+    "name": "Blue Mosaic Pattern 5033",
+    "finish": "Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p36": {
+    "id": "kothari-p36",
+    "brand": "LEXO+ (Kothari)",
+    "category": "wall",
+    "name": "Modern Tree Frame Box 5037",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p37": {
+    "id": "kothari-p37",
+    "brand": "LEXO+ (Kothari)",
+    "category": "wall",
+    "name": "Bamboo Leaf Weave 5076",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p38": {
+    "id": "kothari-p38",
+    "brand": "LEXO+ (Kothari)",
+    "category": "elevation",
+    "name": "Terracotta Roof Tile Cladding 5090",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p39": {
+    "id": "kothari-p39",
+    "brand": "LEXO+ (Kothari)",
+    "category": "wall",
+    "name": "Hanging Ivy Stone Block 5096",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p40": {
+    "id": "kothari-p40",
+    "brand": "LEXO+ (Kothari)",
+    "category": "wall",
+    "name": "Blue White Woven Marble 5098",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p41": {
+    "id": "kothari-p41",
+    "brand": "LEXO+ (Kothari)",
+    "category": "wall",
+    "name": "Blue Floral 3D Weave 5220",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p42": {
+    "id": "kothari-p42",
+    "brand": "LEXO+ (Kothari)",
+    "category": "elevation",
+    "name": "Pebble Stone Brick Tile 5324",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p43": {
+    "id": "kothari-p43",
+    "brand": "LEXO+ (Kothari)",
+    "category": "elevation",
+    "name": "Wooden 3D Weave Tile 21531",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p44": {
+    "id": "kothari-p44",
+    "brand": "LEXO+ (Kothari)",
+    "category": "elevation",
+    "name": "Stone Block Leaf Decor 21547",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "kothari-p45": {
+    "id": "kothari-p45",
+    "brand": "LEXO+ (Kothari)",
+    "category": "elevation",
+    "name": "Grey Pebble Brick Decor 21587",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "2x2-dc-p02": {
+    "id": "2x2-dc-p02",
+    "brand": "Shreeji Artica",
+    "category": "floor",
+    "name": "Velvet Crema (L)",
+    "finish": "Double Charge Gloss",
+    "isCoverOrLogoPage": false
+  },
+  "2x2-dc-p03": {
+    "id": "2x2-dc-p03",
+    "brand": "Shreeji Artica",
+    "category": "floor",
+    "name": "Velvet Summer (L)",
+    "finish": "Double Charge Gloss",
+    "isCoverOrLogoPage": false
+  },
+  "2x2-dc-p04": {
+    "id": "2x2-dc-p04",
+    "brand": "Shreeji Artica",
+    "category": "floor",
+    "name": "Velvet Flora (L)",
+    "finish": "Double Charge Gloss",
+    "isCoverOrLogoPage": false
+  },
+  "2x2-dc-p05": {
+    "id": "2x2-dc-p05",
+    "brand": "Shreeji Artica",
+    "category": "floor",
+    "name": "Velvet Ruby (L)",
+    "finish": "Double Charge Gloss",
+    "isCoverOrLogoPage": false
+  },
+  "2x2-dc-p06": {
+    "id": "2x2-dc-p06",
+    "brand": "Shreeji Artica",
+    "category": "floor",
+    "name": "Velvet Lemon (L)",
+    "finish": "Double Charge Gloss",
+    "isCoverOrLogoPage": false
+  },
+  "2x2-dc-p07": {
+    "id": "2x2-dc-p07",
+    "brand": "Shreeji Artica",
+    "category": "floor",
+    "name": "Velvet Slate (L)",
+    "finish": "Double Charge Gloss",
+    "isCoverOrLogoPage": false
+  },
+  "2x2-dc-p08": {
+    "id": "2x2-dc-p08",
+    "brand": "Shreeji Artica",
+    "category": "floor",
+    "name": "Velvet Tiger (L)",
+    "finish": "Double Charge Gloss",
+    "isCoverOrLogoPage": false
+  },
+  "2x2-dc-p09": {
+    "id": "2x2-dc-p09",
+    "brand": "Shreeji Artica",
+    "category": "floor",
+    "name": "Velvet Zibra (L)",
+    "finish": "Double Charge Gloss",
+    "isCoverOrLogoPage": false
+  },
+  "2x2-dc-p10": {
+    "id": "2x2-dc-p10",
+    "brand": "Shreeji Artica",
+    "category": "floor",
+    "name": "Velvet Mocha (L)",
+    "finish": "Double Charge Gloss",
+    "isCoverOrLogoPage": false
+  },
+  "2x2-dc-p11": {
+    "id": "2x2-dc-p11",
+    "brand": "Shreeji Artica",
+    "category": "floor",
+    "name": "SS Black (L)",
+    "finish": "Double Charge Gloss",
+    "isCoverOrLogoPage": false
+  },
+  "2x2-dc-p12": {
+    "id": "2x2-dc-p12",
+    "brand": "Shreeji Artica",
+    "category": "floor",
+    "name": "Velvet Royal D Double Charge Tile",
+    "finish": "Double Charge Gloss",
+    "isCoverOrLogoPage": false
+  },
+  "2x2-dc-p13": {
+    "id": "2x2-dc-p13",
+    "brand": "Shreeji Artica",
+    "category": "floor",
+    "name": "Velvet Basalt D Vitrified Tile",
+    "finish": "Double Charge Gloss",
+    "isCoverOrLogoPage": false
+  },
+  "2x2-dc-p14": {
+    "id": "2x2-dc-p14",
+    "brand": "Shreeji Artica",
+    "category": "floor",
+    "name": "Magic Green Matt Floor Tile",
+    "finish": "Natural Matte",
+    "isCoverOrLogoPage": false
+  },
+  "2x2-dc-p15": {
+    "id": "2x2-dc-p15",
+    "brand": "Shreeji Artica",
+    "category": "floor",
+    "name": "Magic Verde Matt Floor Tile",
+    "finish": "Natural Matte",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p01": {
+    "id": "sekol-p01",
+    "brand": "SEKOL Ceramics",
+    "category": "floor",
+    "name": "C.V.S. Distributors Catalogue Cover",
+    "finish": "Natural Matte",
+    "isCoverOrLogoPage": true
+  },
+  "sekol-p02": {
+    "id": "sekol-p02",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Classic Blue Ornate Pattern 630-HL1",
+    "finish": "Natural Matte",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p03": {
+    "id": "sekol-p03",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Multicolor Geometric Lattice Decor 654-HL1",
+    "finish": "Natural Matte",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p04": {
+    "id": "sekol-p04",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Classic Royal Motif Pattern 659-FL",
+    "finish": "Natural Matte",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p05": {
+    "id": "sekol-p05",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Butterfly Geometric Art Decor 6679-HL1",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p06": {
+    "id": "sekol-p06",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Colorful Leaf Pattern Decor 7017-HL1",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p07": {
+    "id": "sekol-p07",
+    "brand": "SEKOL Ceramics",
+    "category": "temple",
+    "name": "Pooja Room Temple Bell 10069",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p08": {
+    "id": "sekol-p08",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Exclusive Brown Terrazzo 10333",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p09": {
+    "id": "sekol-p09",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Exclusive Black Marble 10334",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p10": {
+    "id": "sekol-p10",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Exclusive Blue Floral Wave 10379",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p11": {
+    "id": "sekol-p11",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Exclusive Soft Striped White 10419-LT",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p12": {
+    "id": "sekol-p12",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Birds Branch Wooden Wall Tile 10428",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p13": {
+    "id": "sekol-p13",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "3D Geometric Floral Highlight 10453-HL1",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p14": {
+    "id": "sekol-p14",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Colorful Mosaic Floral Wall Tile 10991",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p15": {
+    "id": "sekol-p15",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Purple Marble Lily Decor Tile 13136",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p16": {
+    "id": "sekol-p16",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Blue Ocean Wave Marble Tile 13152",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p17": {
+    "id": "sekol-p17",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Floral Hummingbird Decor 13365 Tile",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p18": {
+    "id": "sekol-p18",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Geometric Ogee Blue Gold 13389",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p19": {
+    "id": "sekol-p19",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "3D Weave Floral Decor 13431-HL1",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p20": {
+    "id": "sekol-p20",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Blue Veined Abstract 13446 Tile",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p21": {
+    "id": "sekol-p21",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "White Lily Floral Decor 13834",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p22": {
+    "id": "sekol-p22",
+    "brand": "SEKOL Ceramics",
+    "category": "kitchen",
+    "name": "Kitchen Tea Decor 19024 19025",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p23": {
+    "id": "sekol-p23",
+    "brand": "SEKOL Ceramics",
+    "category": "bathroom",
+    "name": "Ocean Dolphins Marine Decor 21008",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p24": {
+    "id": "sekol-p24",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Special Color Black Wall Tile",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p25": {
+    "id": "sekol-p25",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Special Color Blood Red Tile",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p26": {
+    "id": "sekol-p26",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Special Color Bottle Green Tile",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p27": {
+    "id": "sekol-p27",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Cobalt Blue Wall Tile",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p28": {
+    "id": "sekol-p28",
+    "brand": "SEKOL Ceramics",
+    "category": "elevation",
+    "name": "Elevation Collection 14008 EL",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p29": {
+    "id": "sekol-p29",
+    "brand": "SEKOL Ceramics",
+    "category": "elevation",
+    "name": "Elevation Collection 14250 ELE",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p30": {
+    "id": "sekol-p30",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Fenta Special Color Tile",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p31": {
+    "id": "sekol-p31",
+    "brand": "SEKOL Ceramics",
+    "category": "bathroom",
+    "name": "Fish Collection 10520 Poster",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  },
+  "sekol-p32": {
+    "id": "sekol-p32",
+    "brand": "SEKOL Ceramics",
+    "category": "wall",
+    "name": "Super White Glossy Wall Tile",
+    "finish": "High Glossy",
+    "isCoverOrLogoPage": false
+  }
+}

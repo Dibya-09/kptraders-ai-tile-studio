@@ -1,0 +1,35 @@
+# Dependencies & build output
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Environment & secrets (never commit API keys)
+.env
+.env.*
+!.env.example
+
+# Logs & OS/editor noise
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Heavy raw supplier PDFs & uncropped intermediate renders (kept locally only)
+odisha-tiles-web/public/catalogues/*.pdf
+odisha-tiles-web/public/tiles/kothari/
+odisha-tiles-web/public/tiles/sekol/
+odisha-tiles-web/public/tiles/2x2-dc/
+
+# Duplicate tile copies in local AI training dataset (clean swatches live in public/tiles/swatches/)
+ai-dataset/tiles/*.jpg
+ai-dataset/tiles/*.png
+ai-dataset/walls/*.jpg
+ai-dataset/walls/*.png
+ai-dataset/masks/*.png
+ai-dataset/applied/*.jpg
+ai-dataset/applied/*.png

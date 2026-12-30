@@ -1,0 +1,127 @@
+ /* Clean light showroom theme */
+:root {
+  color-scheme: light;
+  --bg-page: #f7f4ee;
+  --bg-card: #ffffff;
+  --text-main: #1f1d1b;
+  --text-muted: #6b655e;
+  --accent: #a64b2a;       /* Odisha terracotta clay */
+  --border: #e5dfd5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg-page);
+  color: var(--text-main);
+  line-height: 1.5;
+}
+
+.container {
+  width: min(1200px, 92%);
+  margin: 0 auto;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+  border: none;
+  padding: 0.72rem 1.3rem;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.2s ease;
+}
+
+.btn-primary:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+/* Horizontal pill bar for tile categories */
+.pill-scroll {
+  display: flex;
+  gap: 0.65rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  scrollbar-width: thin;
+}
+
+/* Realistic tile card hover lift + ceramic gloss sheen */
+.tile-card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #ffffff;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.tile-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(31, 29, 27, 0.12);
+}
+
+.tile-img-wrap {
+  position: relative;
+  overflow: hidden;
+  background: #f2ede4;
+}
+
+/* Subtle diagonal showroom light reflection on tile images */
+.gloss-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0) 28%,
+    rgba(255, 255, 255, 0.3) 46%,
+    rgba(255, 255, 255, 0) 62%
+  );
+  transform: translateX(-100%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+
+.tile-card:hover .gloss-sheen {
+  transform: translateX(100%);
+}
+
+/* Floating "3D View" pill inside the bottom-right corner of each image */
+.tile-3d-badge {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  background: rgba(28, 26, 24, 0.84);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+
+/* Smooth page-flip animation inside the catalogue */
+@keyframes pageTurn {
+  from {
+    opacity: 0.25;
+    transform: perspective(900px) rotateY(-6deg) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0deg) scale(1);
+  }
+}
+
+.catalogue-page-animate {
+  animation: pageTurn 0.28s ease-out;
+}
