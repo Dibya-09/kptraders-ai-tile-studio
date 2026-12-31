@@ -754,11 +754,11 @@ export default function App() {
             <div>
               <p className="services-eyebrow">End-to-End Home Service</p>
               <h2 style={{ fontSize: 'clamp(1.95rem, 3.4vw, 2.85rem)', margin: 0 }}>
-                Not Just Tiles — <em style={{ color: 'var(--accent)', fontStyle: 'italic', fontWeight: 600 }}>We Handle Everything.</em>
+                Your Vision, Our Hands — <em style={{ color: 'var(--accent)', fontStyle: 'italic', fontWeight: 600 }}>From Truck to Trowel.</em>
               </h2>
             </div>
             <p style={{ margin: 0, maxWidth: '390px', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-              From showroom selection to safe delivery and expert laying — one trusted team for your entire space.
+              One showroom. Zero site headaches. From tile selection to safe delivery and expert laying — one trusted team for your entire space.
             </p>
           </div>
 
