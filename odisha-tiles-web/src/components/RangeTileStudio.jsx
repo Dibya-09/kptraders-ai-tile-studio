@@ -1667,8 +1667,10 @@ export default function RangeTileStudio({
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fill, minmax(60px, 1fr))',
+              gridAutoRows: '62px',
+              alignContent: 'start',
               gap: '0.42rem',
-              maxHeight: '195px',
+              maxHeight: '210px',
               overflowY: 'auto',
               paddingRight: '0.25rem',
             }}
@@ -1692,7 +1694,10 @@ export default function RangeTileStudio({
                     overflow: 'hidden',
                     cursor: 'pointer',
                     background: '#171513',
-                    aspectRatio: '1 / 1',
+                    width: '100%',
+                    height: '62px',
+                    minHeight: '62px',
+                    display: 'block',
                   }}
                 >
                   <img
@@ -1718,43 +1723,43 @@ export default function RangeTileStudio({
           )}
 
           {/* Range & Tile Sliders */}
-          <div style={{ display: 'grid', gap: '0.52rem', fontSize: '0.78rem', color: '#d7cfc4' }}>
+          <div style={{ display: 'grid', gap: '0.52rem', fontSize: '0.78rem', color: '#d7cfc4', minWidth: 0 }}>
             {mode === 'range' && (
               <>
-                <label style={{ display: 'grid', gap: '0.18rem' }}>
+                <label style={{ display: 'grid', gap: '0.18rem', minWidth: 0 }}>
                   <span>Tile Height Range: <strong>{heightPct}%</strong> (bottom up)</span>
-                  <input type="range" min="10" max="100" value={heightPct} onChange={(e) => setHeightPct(Number(e.target.value))} />
+                  <input type="range" min="10" max="100" value={heightPct} onChange={(e) => setHeightPct(Number(e.target.value))} style={{ width: '100%', minWidth: 0 }} />
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
-                  <label style={{ display: 'grid', gap: '0.18rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '0.6rem', minWidth: 0 }}>
+                  <label style={{ display: 'grid', gap: '0.18rem', minWidth: 0 }}>
                     <span>Left: {leftPct}%</span>
-                    <input type="range" min="0" max={Math.max(0, rightPct - 10)} value={leftPct} onChange={(e) => setLeftPct(Number(e.target.value))} />
+                    <input type="range" min="0" max={Math.max(0, rightPct - 10)} value={leftPct} onChange={(e) => setLeftPct(Number(e.target.value))} style={{ width: '100%', minWidth: 0 }} />
                   </label>
-                  <label style={{ display: 'grid', gap: '0.18rem' }}>
+                  <label style={{ display: 'grid', gap: '0.18rem', minWidth: 0 }}>
                     <span>Right: {rightPct}%</span>
-                    <input type="range" min={Math.min(100, leftPct + 10)} max="100" value={rightPct} onChange={(e) => setRightPct(Number(e.target.value))} />
+                    <input type="range" min={Math.min(100, leftPct + 10)} max="100" value={rightPct} onChange={(e) => setRightPct(Number(e.target.value))} style={{ width: '100%', minWidth: 0 }} />
                   </label>
                 </div>
               </>
             )}
 
-            <label style={{ display: 'grid', gap: '0.18rem' }}>
+            <label style={{ display: 'grid', gap: '0.18rem', minWidth: 0 }}>
               <span>Tiles Across (Scale): <strong>{tilesAcross}</strong></span>
-              <input type="range" min="2" max="10" value={tilesAcross} onChange={(e) => setTilesAcross(Number(e.target.value))} />
+              <input type="range" min="2" max="10" value={tilesAcross} onChange={(e) => setTilesAcross(Number(e.target.value))} style={{ width: '100%', minWidth: 0 }} />
             </label>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem' }}>
-              <label style={{ display: 'grid', gap: '0.18rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(105px, 1fr))', gap: '0.5rem', minWidth: 0 }}>
+              <label style={{ display: 'grid', gap: '0.18rem', minWidth: 0 }}>
                 <span>Grout: {groutPx}px</span>
-                <input type="range" min="0" max="6" value={groutPx} onChange={(e) => setGroutPx(Number(e.target.value))} />
+                <input type="range" min="0" max="6" value={groutPx} onChange={(e) => setGroutPx(Number(e.target.value))} style={{ width: '100%', minWidth: 0 }} />
               </label>
-              <label style={{ display: 'grid', gap: '0.18rem' }}>
+              <label style={{ display: 'grid', gap: '0.18rem', minWidth: 0 }}>
                 <span>Shadow: {lightingBlend}%</span>
-                <input type="range" min="0" max="100" value={lightingBlend} onChange={(e) => setLightingBlend(Number(e.target.value))} />
+                <input type="range" min="0" max="100" value={lightingBlend} onChange={(e) => setLightingBlend(Number(e.target.value))} style={{ width: '100%', minWidth: 0 }} />
               </label>
-              <label style={{ display: 'grid', gap: '0.18rem' }}>
+              <label style={{ display: 'grid', gap: '0.18rem', minWidth: 0 }}>
                 <span>Bright: {tileBrightness}%</span>
-                <input type="range" min="85" max="130" value={tileBrightness} onChange={(e) => setTileBrightness(Number(e.target.value))} />
+                <input type="range" min="85" max="130" value={tileBrightness} onChange={(e) => setTileBrightness(Number(e.target.value))} style={{ width: '100%', minWidth: 0 }} />
               </label>
             </div>
 

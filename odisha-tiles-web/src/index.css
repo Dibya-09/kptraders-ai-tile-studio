@@ -207,6 +207,11 @@ button, input, select {
   grid-row: 1 / span 2;
 }
 
+.hero-photo-main .hero-photo-caption {
+  top: 12px;
+  bottom: auto;
+}
+
 .hero-photo-caption {
   position: absolute;
   left: 12px;

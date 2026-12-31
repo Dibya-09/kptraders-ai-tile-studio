@@ -18,7 +18,7 @@ import {
 import { CATEGORIES, TILES, makeSampleTileImage } from './data/tilesData';
 import RangeTileStudio from './components/RangeTileStudio';
 
-const ITEMS_PER_PAGE = 6;
+const ITEMS_PER_PAGE = 8;
 const SHORTLIST_STORAGE_KEY = 'kptraders_saved_tiles_v1';
 
 // Editable Showroom Details — update real WhatsApp numbers, address & Google Maps link here
@@ -46,7 +46,8 @@ const SHOWROOM_INFO = {
   ],
   address: 'VIP Road, Garapur, Kendrapara, Odisha',
   timings: 'Mon – Sun · 9:30 AM – 8:00 PM',
-  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=VIP+Road+Garapur+Kendrapara+Odisha',
+  // Add exact verified Google Business Profile link here once live on Google Maps
+  mapsUrl: '',
 };
 
 function makeWhatsappUrl(contact, message) {
@@ -1589,14 +1590,25 @@ export default function App() {
               </div>
             </a>
           ))}
-          <a href={SHOWROOM_INFO.mapsUrl} target="_blank" rel="noreferrer" className="showroom-info-card">
-            <div className="service-icon-box" style={{ width: '38px', height: '38px' }}><MapPin size={17} /></div>
-            <div>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Visit Us</div>
-              <div style={{ fontSize: '0.88rem', fontWeight: 700 }}>{SHOWROOM_INFO.address}</div>
-              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Open in Google Maps →</div>
+          {SHOWROOM_INFO.mapsUrl ? (
+            <a href={SHOWROOM_INFO.mapsUrl} target="_blank" rel="noreferrer" className="showroom-info-card">
+              <div className="service-icon-box" style={{ width: '38px', height: '38px' }}><MapPin size={17} /></div>
+              <div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Visit Us</div>
+                <div style={{ fontSize: '0.88rem', fontWeight: 700 }}>{SHOWROOM_INFO.address}</div>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Open in Google Maps →</div>
+              </div>
+            </a>
+          ) : (
+            <div className="showroom-info-card">
+              <div className="service-icon-box" style={{ width: '38px', height: '38px' }}><MapPin size={17} /></div>
+              <div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Visit Us</div>
+                <div style={{ fontSize: '0.88rem', fontWeight: 700 }}>{SHOWROOM_INFO.address}</div>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Showroom &amp; Dispatch Hub</div>
+              </div>
             </div>
-          </a>
+          )}
           <div className="showroom-info-card">
             <div className="service-icon-box" style={{ width: '38px', height: '38px' }}><Clock size={17} /></div>
             <div>
