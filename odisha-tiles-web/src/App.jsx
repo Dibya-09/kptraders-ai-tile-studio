@@ -899,11 +899,13 @@ export default function App() {
           {visibleCategories.map((cat) => (
             <button
               key={cat.id}
+              type="button"
+              className="filter-pill"
               onClick={() => changeCategory(cat.id)}
               style={{
                 padding: '0.58rem 1.1rem',
                 borderRadius: '999px',
-                border: '1px solid var(--border)',
+                border: `1px solid ${selectedCategory === cat.id ? 'var(--accent)' : 'var(--border)'}`,
                 background: selectedCategory === cat.id ? 'var(--accent)' : '#fff',
                 color: selectedCategory === cat.id ? '#fff' : 'var(--text-main)',
                 fontWeight: 600,
@@ -917,8 +919,6 @@ export default function App() {
         </div>
 
         <div
-          key={`${selectedCategory}-${selectedBrand}-${searchQuery}-${page}`}
-          className="catalogue-page-animate"
           style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: '18px', padding: '1.5rem' }}
         >
           {currentTiles.length === 0 ? (
@@ -926,7 +926,11 @@ export default function App() {
               No designs matched this filter. Try “All Designs” or “All Brands”.
             </p>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
+            <div
+              key={`${selectedCategory}-${selectedBrand}-${searchQuery}-${page}`}
+              className="catalogue-page-animate"
+              style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}
+            >
               {currentTiles.map((tile) => (
                 <div
                   key={tile.id}
@@ -938,6 +942,7 @@ export default function App() {
                       src={tile.imageUrl}
                       alt={tile.name}
                       loading="lazy"
+                      decoding="async"
                       onError={(e) => {
                         e.currentTarget.src = FALLBACK_TILE_IMG;
                       }}
