@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { UploadCloud, SplitSquareHorizontal } from 'lucide-react';
 
 const DEFAULT_CORNERS = [
   { x: 0.0, y: 0.5 }, // top-left
@@ -68,7 +69,7 @@ function createGrayscaleShadowCanvas(wallCanvas, maxDim = 240) {
   small.width = w;
   small.height = h;
   const sCtx = small.getContext('2d');
-  sCtx.filter = 'blur(5px)';
+  sCtx.filter = 'blur(8px)';
   sCtx.drawImage(wallCanvas, 0, 0, w, h);
   sCtx.filter = 'none';
 
@@ -80,17 +81,37 @@ function createGrayscaleShadowCanvas(wallCanvas, maxDim = 240) {
   }
   const avgLum = Math.max(40, sum / (w * h));
 
-  // Normalize around 230 so tiles keep their true base color while showing room shadows
+  // Normalize around 250 with a soft shadow floor (0.80) so white porcelain tiles stay
+  // crisp and showroom-bright instead of picking up muddy grey blotches from raw plaster.
   for (let i = 0; i < d.length; i += 4) {
     const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-    const ratio = Math.max(0.62, Math.min(1.12, lum / avgLum));
-    const val = Math.max(0, Math.min(255, Math.round(ratio * 238)));
+    const ratio = Math.max(0.80, Math.min(1.06, lum / avgLum));
+    const val = Math.max(0, Math.min(255, Math.round(ratio * 250)));
     d[i] = val;
     d[i + 1] = val;
     d[i + 2] = val;
     d[i + 3] = 255;
   }
   sCtx.putImageData(imgData, 0, 0);
+
+  // Estimate dominant light direction (normalized 0..1) from weighted bright pixels
+  let wx = 0;
+  let wy = 0;
+  let wSum = 0;
+  for (let y = 0; y < h; y += 2) {
+    for (let x = 0; x < w; x += 2) {
+      const lum = d[(y * w + x) * 4];
+      const weight = Math.pow(lum / 255, 3);
+      wx += (x / w) * weight;
+      wy += (y / h) * weight;
+      wSum += weight;
+    }
+  }
+  small._lightDir =
+    wSum > 0
+      ? { x: Math.max(0.05, Math.min(0.95, wx / wSum)), y: Math.max(0.05, Math.min(0.95, wy / wSum)) }
+      : { x: 0.25, y: 0.2 };
+
   return small;
 }
 
@@ -198,11 +219,25 @@ function buildPixelLockedRelightUrl(baseCanvas, aiImg, maskCanvas, strengthPct =
 }
 
 function drawTexturedTriangle(ctx, img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2) {
+  // Slightly expand the clip triangle outward from its centroid (~0.8px) to eliminate
+  // sub-pixel anti-aliasing hairline seams between adjacent mesh triangles.
+  const cx = (x0 + x1 + x2) / 3;
+  const cy = (y0 + y1 + y2) / 3;
+  const expand = (x, y) => {
+    const dx = x - cx;
+    const dy = y - cy;
+    const len = Math.hypot(dx, dy) || 1;
+    return [x + (dx / len) * 0.85, y + (dy / len) * 0.85];
+  };
+  const [ex0, ey0] = expand(x0, y0);
+  const [ex1, ey1] = expand(x1, y1);
+  const [ex2, ey2] = expand(x2, y2);
+
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(x1, y1);
-  ctx.lineTo(x2, y2);
+  ctx.moveTo(ex0, ey0);
+  ctx.lineTo(ex1, ey1);
+  ctx.lineTo(ex2, ey2);
   ctx.closePath();
   ctx.clip();
 
@@ -224,7 +259,39 @@ function drawTexturedTriangle(ctx, img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, 
   ctx.restore();
 }
 
-function buildTilePatternCanvas(tileImg, cols, rows, aspectRatio, groutPx, groutColor, addBorder, width = 960, height = 640) {
+// Deterministic per-tile hash in [-1, 1] so subtle kiln shade variation never flickers
+function tileHash(r, c) {
+  const s = Math.sin(r * 127.1 + c * 311.7) * 43758.5453123;
+  return (s - Math.floor(s)) * 2 - 1;
+}
+
+// Draws a single ceramic tile with optional micro-variation + recessed 3D edge bevel
+function drawRealisticTileCell(ctx, img, x, y, w, h, r, c, groutPx, realistic) {
+  ctx.drawImage(img, x, y, w, h);
+  if (!realistic) return;
+
+  // Subtle natural kiln/lighting micro-variation per tile (±2.8% tint, no flicker)
+  const v = tileHash(r, c);
+  if (Math.abs(v) > 0.12) {
+    ctx.fillStyle =
+      v > 0
+        ? `rgba(255, 252, 245, ${(v * 0.032).toFixed(4)})`
+        : `rgba(24, 19, 14, ${(Math.abs(v) * 0.034).toFixed(4)})`;
+    ctx.fillRect(x, y, w, h);
+  }
+
+  // Subtle 3D rectified edge bevel catchlight + recessed grout inner shadow
+  if (groutPx >= 1 && w > 12 && h > 12) {
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(x, y, w, 1.3);
+    ctx.fillRect(x, y, 1.3, h);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.fillRect(x, y + h - 1.4, w, 1.4);
+    ctx.fillRect(x + w - 1.4, y, 1.4, h);
+  }
+}
+
+function buildTilePatternCanvas(tileImg, cols, rows, aspectRatio, groutPx, groutColor, addBorder, width = 960, height = 640, realistic = true) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -243,12 +310,95 @@ function buildTilePatternCanvas(tileImg, cols, rows, aspectRatio, groutPx, grout
       const y = height - (r + 1) * cellH + groutPx / 2;
       const w = Math.max(1, cellW - groutPx);
       const h = Math.max(1, cellH - groutPx);
-      ctx.drawImage(tileImg, x, y, w, h);
+      drawRealisticTileCell(ctx, tileImg, x, y, w, h, r, c, groutPx, realistic);
     }
   }
 
   if (addBorder) {
     // Subtle ceramic dado border strip along top edge
+    const borderH = Math.max(7, Math.round(height * 0.022));
+    const grad = ctx.createLinearGradient(0, 0, 0, borderH);
+    grad.addColorStop(0, '#44352a');
+    grad.addColorStop(0.5, '#b68e66');
+    grad.addColorStop(1, '#3a2d24');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, borderH);
+  }
+
+  return canvas;
+}
+
+// Auto-maps a multi-tile set's swatches to Bottom (Dark), Middle (Highlighter), Top (Light)
+function pickDefaultSetBands(tile) {
+  const list = tile?.swatches || [];
+  if (list.length === 0) {
+    const u = tile?.swatchUrl || tile?.imageUrl || '';
+    return { dark: u, hl: u, light: u };
+  }
+  if (list.length === 1) {
+    return { dark: list[0].url, hl: list[0].url, light: list[0].url };
+  }
+  const darkObj =
+    list.find((s) => /\b(dark|dk)\b/i.test(s.label)) ||
+    list.find((s) => /\bfloor\b/i.test(s.label)) ||
+    list[list.length - 1];
+  const hlObj =
+    list.find((s) => /\b(hl|hl1|hl2|hl1-a|highlighter|poster|teapot|coffee|kalash|bells)\b/i.test(s.label)) ||
+    list.find((s) => s.url !== darkObj.url) ||
+    list[0];
+  const lightObj =
+    list.find((s) => /\b(light|lt)\b/i.test(s.label)) ||
+    list.find((s) => s.url !== darkObj.url && s.url !== hlObj.url) ||
+    hlObj;
+  return {
+    dark: darkObj.url,
+    hl: hlObj.url,
+    light: lightObj.url,
+  };
+}
+
+// Renders a full stacked set wall (Bottom Dark + Middle Highlighter + Top Light)
+// sharing one continuous grout grid so every row aligns cleanly like a real showroom wall.
+function buildFullSetPatternCanvas(bandImgs, bandSplits, cols, aspectRatio, groutPx, groutColor, addBorder, width = 960, height = 640, realistic = true) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = groutColor;
+  ctx.fillRect(0, 0, width, height);
+
+  const cellW = width / Math.max(1, cols);
+  const cellH = cellW / aspectRatio;
+  const effectiveRows = Math.ceil(height / cellH) + 1;
+
+  // Compute y cut lines from bottom upward (fractions of total tiled region height)
+  const darkFrac = Math.max(0, Math.min(1, bandSplits.darkPct / 100));
+  const hlFrac = Math.max(0, Math.min(1 - darkFrac, bandSplits.hlPct / 100));
+  const darkTopY = height * (1 - darkFrac);
+  const hlTopY = height * (1 - darkFrac - hlFrac);
+
+  for (let r = 0; r < effectiveRows; r++) {
+    const rowTop = height - (r + 1) * cellH;
+    const rowCenter = rowTop + cellH / 2;
+    let img = bandImgs.light || bandImgs.hl || bandImgs.dark;
+    if (rowCenter >= darkTopY && bandImgs.dark) {
+      img = bandImgs.dark;
+    } else if (rowCenter >= hlTopY && bandImgs.hl && hlFrac > 0.01) {
+      img = bandImgs.hl;
+    }
+    if (!img) continue;
+
+    for (let c = 0; c < cols; c++) {
+      const x = c * cellW + groutPx / 2;
+      const y = rowTop + groutPx / 2;
+      const w = Math.max(1, cellW - groutPx);
+      const h = Math.max(1, cellH - groutPx);
+      drawRealisticTileCell(ctx, img, x, y, w, h, r, c, groutPx, realistic);
+    }
+  }
+
+  if (addBorder) {
     const borderH = Math.max(7, Math.round(height * 0.022));
     const grad = ctx.createLinearGradient(0, 0, 0, borderH);
     grad.addColorStop(0, '#44352a');
@@ -267,6 +417,7 @@ export default function RangeTileStudio({
   onSelectTileId,
   selectedVariantUrl: controlledVariantUrl,
   onSelectVariantUrl,
+  fullSetNonce = 0,
 }) {
   const cleanTiles = tiles.filter((t) => t.hasCleanSwatch);
   const activeTile =
@@ -280,6 +431,31 @@ export default function RangeTileStudio({
   const [wallSourceName, setWallSourceName] = useState('sample-wall');
   const [wallSize, setWallSize] = useState({ width: 960, height: 640 });
 
+  // Full Set Wall Mode (stack Dark bottom + Highlighter middle + Light top)
+  const [wallStyle, setWallStyle] = useState('single'); // 'single' | 'fullset'
+  const [darkBandPct, setDarkBandPct] = useState(38);
+  const [hlBandPct, setHlBandPct] = useState(20);
+  const [customBandUrls, setCustomBandUrls] = useState({});
+  const bandImgsRef = useRef({ dark: null, hl: null, light: null });
+
+  const tileSwatches = activeTile?.swatches || [];
+  const defaultBands = pickDefaultSetBands(activeTile);
+  const effectiveBandUrls = {
+    dark:
+      customBandUrls.dark && tileSwatches.some((s) => s.url === customBandUrls.dark)
+        ? customBandUrls.dark
+        : defaultBands.dark,
+    hl:
+      customBandUrls.hl && tileSwatches.some((s) => s.url === customBandUrls.hl)
+        ? customBandUrls.hl
+        : defaultBands.hl,
+    light:
+      customBandUrls.light && tileSwatches.some((s) => s.url === customBandUrls.light)
+        ? customBandUrls.light
+        : defaultBands.light,
+  };
+  const lightBandPct = Math.max(0, 100 - darkBandPct - hlBandPct);
+
   // Selection mode: 'range' | 'perspective' | 'cutout'
   const [mode, setMode] = useState('range');
   const [heightPct, setHeightPct] = useState(50);
@@ -287,19 +463,37 @@ export default function RangeTileStudio({
   const [rightPct, setRightPct] = useState(100);
   const [corners, setCorners] = useState(DEFAULT_CORNERS);
 
+  // Switch automatically into Full Set mode when launched via modal's "Try Full Set on Wall"
+  const lastNonceRef = useRef(0);
+  useEffect(() => {
+    if (fullSetNonce > 0 && fullSetNonce !== lastNonceRef.current) {
+      lastNonceRef.current = fullSetNonce;
+      setWallStyle('fullset');
+      setHeightPct(100);
+      setLeftPct(0);
+      setRightPct(100);
+      setCustomBandUrls({});
+    }
+  }, [fullSetNonce]);
+
   // "Keep Original" fixture cutout rectangles (normalized 0..1)
   const [cutouts, setCutouts] = useState([]);
   const [draftCutout, setDraftCutout] = useState(null);
 
   // Realistic rectified defaults
-  const [tilesAcross, setTilesAcross] = useState(5);
+  const [tilesAcross, setTilesAcross] = useState(6);
   const [tileRatio, setTileRatio] = useState(1); // 1 = 1:1, 1.5 = 3:2, 2 = 2:1
   const [groutPx, setGroutPx] = useState(2);
   const [groutColor, setGroutColor] = useState('#d5cec2');
-  const [lightingBlend, setLightingBlend] = useState(60);
+  const [lightingBlend, setLightingBlend] = useState(28);
+  const [tileBrightness, setTileBrightness] = useState(106);
   const [glossSheen, setGlossSheen] = useState(true);
-  const [dadoBorder, setDadoBorder] = useState(true);
+  const [realisticDetail, setRealisticDetail] = useState(true);
+  const [dadoBorder, setDadoBorder] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
+  const [compareMode, setCompareMode] = useState(false);
+  const [splitPct, setSplitPct] = useState(50);
+  const [dragOverUpload, setDragOverUpload] = useState(false);
 
   // Interactive drag state
   const [draggingHandle, setDraggingHandle] = useState(null);
@@ -349,6 +543,26 @@ export default function RangeTileStudio({
     };
   }, [effectiveSwatchUrl]);
 
+  // Load all 3 band images when in Full Set Wall Mode
+  useEffect(() => {
+    if (wallStyle !== 'fullset') return undefined;
+    let cancelled = false;
+    const loadSafe = (url) => (url ? loadImage(url).catch(() => null) : Promise.resolve(null));
+    Promise.all([
+      loadSafe(effectiveBandUrls.dark),
+      loadSafe(effectiveBandUrls.hl),
+      loadSafe(effectiveBandUrls.light),
+    ]).then(([darkImg, hlImg, lightImg]) => {
+      if (!cancelled) {
+        bandImgsRef.current = { dark: darkImg, hl: hlImg, light: lightImg };
+        setRenderVersion((v) => v + 1);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [wallStyle, effectiveBandUrls.dark, effectiveBandUrls.hl, effectiveBandUrls.light]);
+
   // Helper to get active polygon (4 points normalized 0..1)
   const getActivePolygon = useCallback(() => {
     if (mode === 'perspective') return corners;
@@ -385,30 +599,63 @@ export default function RangeTileStudio({
     ctx.clearRect(0, 0, width, height);
     ctx.drawImage(wallSrc, 0, 0, width, height);
 
-    if (showOriginal || !tileImgRef.current) return;
+    const hasFullSetImg =
+      wallStyle === 'fullset' &&
+      (bandImgsRef.current.dark || bandImgsRef.current.hl || bandImgsRef.current.light);
+    if (showOriginal || (wallStyle === 'fullset' ? !hasFullSetImg : !tileImgRef.current)) return;
+
+    // Optional Before/After interactive wipe: keep left side as raw wall photo
+    if (compareMode) {
+      const splitX = Math.max(0, Math.min(width, (splitPct / 100) * width));
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(splitX, 0, width - splitX, height);
+      ctx.clip();
+    }
 
     const poly = getActivePolygon();
     const px = poly.map((p) => ({ x: p.x * width, y: p.y * height }));
 
-    // Build tiled texture canvas
-    const tileCanvas = buildTilePatternCanvas(
-      tileImgRef.current,
-      tilesAcross,
-      4,
-      tileRatio,
-      groutPx,
-      groutColor,
-      dadoBorder,
-      Math.max(256, Math.round(width)),
-      Math.max(256, Math.round(height))
-    );
+    // Build tiled texture canvas (either single tile OR full stacked LT+HL+DK set)
+    const tileCanvas =
+      wallStyle === 'fullset'
+        ? buildFullSetPatternCanvas(
+            bandImgsRef.current,
+            { darkPct: darkBandPct, hlPct: hlBandPct },
+            tilesAcross,
+            tileRatio,
+            groutPx,
+            groutColor,
+            dadoBorder,
+            Math.max(256, Math.round(width)),
+            Math.max(256, Math.round(height)),
+            realisticDetail
+          )
+        : buildTilePatternCanvas(
+            tileImgRef.current,
+            tilesAcross,
+            4,
+            tileRatio,
+            groutPx,
+            groutColor,
+            dadoBorder,
+            Math.max(256, Math.round(width)),
+            Math.max(256, Math.round(height)),
+            realisticDetail
+          );
 
     const tileLayer = document.createElement('canvas');
     tileLayer.width = width;
     tileLayer.height = height;
     const tCtx = tileLayer.getContext('2d');
 
-    if (mode !== 'perspective') {
+    const isAxisAlignedRect =
+      Math.abs(px[0].y - px[1].y) < 1 &&
+      Math.abs(px[2].y - px[3].y) < 1 &&
+      Math.abs(px[0].x - px[3].x) < 1 &&
+      Math.abs(px[1].x - px[2].x) < 1;
+
+    if (mode !== 'perspective' || isAxisAlignedRect) {
       const minX = Math.min(px[0].x, px[3].x);
       const maxX = Math.max(px[1].x, px[2].x);
       const minY = Math.min(px[0].y, px[1].y);
@@ -458,7 +705,13 @@ export default function RangeTileStudio({
     ctx.closePath();
     ctx.clip();
 
+    // Showroom clarity boost strictly on tiled layer (keeps whites crisp & dark veins rich)
+    const brightFactor = (tileBrightness / 100).toFixed(2);
+    ctx.filter = realisticDetail
+      ? `brightness(${brightFactor}) contrast(1.08) saturate(1.08)`
+      : `brightness(${brightFactor})`;
     ctx.drawImage(tileLayer, 0, 0);
+    ctx.filter = 'none';
 
     // Smooth grayscale shadow blend (preserves room shadows WITHOUT color bleed from switchboards!)
     if (lightingBlend > 0 && shadowSrc) {
@@ -469,29 +722,66 @@ export default function RangeTileStudio({
       ctx.restore();
     }
 
-    // Subtle ceramic gloss sheen
+    // Auto-directional ceramic gloss sheen matched to the uploaded room's brightest side
     if (glossSheen) {
-      const sheen = ctx.createLinearGradient(0, 0, width, height);
-      sheen.addColorStop(0, 'rgba(255,255,255,0.12)');
-      sheen.addColorStop(0.38, 'rgba(255,255,255,0.02)');
-      sheen.addColorStop(0.5, 'rgba(255,255,255,0.14)');
-      sheen.addColorStop(0.65, 'rgba(255,255,255,0)');
-      sheen.addColorStop(1, 'rgba(0,0,0,0.06)');
+      const ld = shadowSrc?._lightDir || { x: 0.25, y: 0.2 };
+      const sx = ld.x * width;
+      const sy = ld.y * height;
+      const ex = (1 - ld.x) * width;
+      const ey = (1 - ld.y) * height;
+      const sheen = ctx.createLinearGradient(sx, sy, ex, ey);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
+      sheen.addColorStop(0.28, 'rgba(255,255,255,0.04)');
+      sheen.addColorStop(0.46, 'rgba(255,255,255,0.14)');
+      sheen.addColorStop(0.62, 'rgba(255,255,255,0.0)');
+      sheen.addColorStop(1, 'rgba(0,0,0,0.08)');
       ctx.fillStyle = sheen;
+      ctx.fillRect(0, 0, width, height);
+
+      // Soft radial window-light hotspot centered toward dominant light source
+      const rad = ctx.createRadialGradient(sx, sy, 10, sx, sy, Math.max(width, height) * 0.62);
+      rad.addColorStop(0, 'rgba(255,255,255,0.11)');
+      rad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = rad;
       ctx.fillRect(0, 0, width, height);
     }
 
-    // Subtle top edge shadow where tiles meet painted wall
-    ctx.strokeStyle = 'rgba(28,20,14,0.34)';
-    ctx.lineWidth = 2.5;
+    // Soft ambient contact occlusion at bottom (floor junction) & top rim catchlight
+    if (realisticDetail) {
+      const minY = Math.min(px[0].y, px[1].y);
+      const maxY = Math.max(px[2].y, px[3].y);
+      const floorAo = ctx.createLinearGradient(0, maxY - 22, 0, maxY);
+      floorAo.addColorStop(0, 'rgba(20,16,12,0)');
+      floorAo.addColorStop(1, 'rgba(20,16,12,0.13)');
+      ctx.fillStyle = floorAo;
+      ctx.fillRect(0, maxY - 22, width, 22);
+
+      const topAo = ctx.createLinearGradient(0, minY, 0, minY + 12);
+      topAo.addColorStop(0, 'rgba(24,18,12,0.10)');
+      topAo.addColorStop(1, 'rgba(24,18,12,0)');
+      ctx.fillStyle = topAo;
+      ctx.fillRect(0, minY, width, 12);
+    }
+
+    // Subtle crisp ceramic rim highlight & wall edge line
+    ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(px[0].x, px[0].y + 1);
-    ctx.lineTo(px[1].x, px[1].y + 1);
+    ctx.moveTo(px[0].x, px[0].y + 1.5);
+    ctx.lineTo(px[1].x, px[1].y + 1.5);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(28,20,14,0.28)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(px[0].x, px[0].y + 0.5);
+    ctx.lineTo(px[1].x, px[1].y + 0.5);
     ctx.stroke();
 
     ctx.restore();
 
-    // Stamp "Keep Original" fixture cutouts cleanly ON TOP of the tiles
+    // Stamp "Keep Original" fixture cutouts cleanly ON TOP with soft ambient drop shadow
+    // (looks genuinely mounted over the tile rather than a flat pasted rectangle)
     for (const c of cutouts) {
       const x = Math.round(c.x * width);
       const y = Math.round(c.y * height);
@@ -499,10 +789,30 @@ export default function RangeTileStudio({
       const ch = Math.round(c.h * height);
       if (cw < 4 || ch < 4) continue;
       ctx.save();
+      if (realisticDetail) {
+        ctx.shadowColor = 'rgba(18,14,10,0.42)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 3;
+        ctx.fillStyle = 'rgba(255,255,255,0.01)';
+        ctx.fillRect(x + 1, y + 1, cw - 2, ch - 2);
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+      }
+      // Subtle rounded mask so corners blend naturally around switches/taps
+      const rad = realisticDetail ? Math.min(4, Math.min(cw, ch) * 0.08) : 0;
+      ctx.beginPath();
+      if (rad > 0 && ctx.roundRect) {
+        ctx.roundRect(x, y, cw, ch, rad);
+      } else {
+        ctx.rect(x, y, cw, ch);
+      }
+      ctx.clip();
       ctx.drawImage(wallSrc, x, y, cw, ch, x, y, cw, ch);
-      ctx.strokeStyle = 'rgba(30,22,16,0.22)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(x, y, cw, ch);
+      ctx.restore();
+    }
+
+    if (compareMode) {
       ctx.restore();
     }
   }, [
@@ -519,10 +829,17 @@ export default function RangeTileStudio({
     groutPx,
     groutColor,
     lightingBlend,
+    tileBrightness,
     glossSheen,
+    realisticDetail,
     dadoBorder,
     showOriginal,
+    compareMode,
+    splitPct,
     getActivePolygon,
+    wallStyle,
+    darkBandPct,
+    hlBandPct,
   ]);
 
   function getNormalizedPoint(e) {
@@ -537,6 +854,12 @@ export default function RangeTileStudio({
   function handleOverlayPointerDown(e) {
     if (showOriginal) return;
     const pt = getNormalizedPoint(e);
+    if (compareMode) {
+      setSplitPct(Math.max(4, Math.min(96, Math.round(pt.x * 100))));
+      setDraggingHandle('split');
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      return;
+    }
     if (mode === 'cutout') {
       setDraftCutout({ startX: pt.x, startY: pt.y, x: pt.x, y: pt.y, w: 0, h: 0 });
       setDraggingHandle('cutout');
@@ -569,7 +892,9 @@ export default function RangeTileStudio({
   function handleOverlayPointerMove(e) {
     if (!draggingHandle) return;
     const pt = getNormalizedPoint(e);
-    if (draggingHandle === 'cutout' && draftCutout) {
+    if (draggingHandle === 'split') {
+      setSplitPct(Math.max(4, Math.min(96, Math.round(pt.x * 100))));
+    } else if (draggingHandle === 'cutout' && draftCutout) {
       const x = Math.min(draftCutout.startX, pt.x);
       const y = Math.min(draftCutout.startY, pt.y);
       setDraftCutout({
@@ -602,9 +927,8 @@ export default function RangeTileStudio({
     setDraggingHandle(null);
   }
 
-  async function handleWallUpload(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function processWallFile(file) {
+    if (!file || !file.type?.startsWith('image/')) return;
     setAiPolishedUrl('');
     setAiLockedUrl('');
     setAiPolishError('');
@@ -629,6 +953,10 @@ export default function RangeTileStudio({
       setRenderVersion((v) => v + 1);
     };
     reader.readAsDataURL(file);
+  }
+
+  function handleWallUpload(e) {
+    processWallFile(e.target.files?.[0]);
   }
 
   function buildMaskCanvas() {
@@ -689,8 +1017,8 @@ export default function RangeTileStudio({
 
   async function handleAiPolish() {
     if (!wallImgRef.current || !previewCanvasRef.current || !activeTile) return;
-    if (showOriginal) {
-      setAiPolishError('Please uncheck "Original" first so AI Polish uses your fitted tile preview.');
+    if (showOriginal || compareMode) {
+      setAiPolishError('Please turn off "Original" / "Before/After" first so AI Polish receives the full tiled preview.');
       return;
     }
     setAiPolishing(true);
@@ -718,6 +1046,11 @@ export default function RangeTileStudio({
           ? 'ONLY the selected quadrilateral wall region'
           : `ONLY the selected ${heightPct}% lower wall area (${leftPct}% to ${rightPct}% horizontally)`;
 
+      const styleNote =
+        wallStyle === 'fullset'
+          ? `This is a full stacked tile set on one wall (bottom ${darkBandPct}% dark tiles, middle ${hlBandPct}% highlighter band, top ${lightBandPct}% light tiles). Preserve ALL THREE bands and their exact designs without mixing or shifting colors.`
+          : `Strictly preserve the exact tile pattern, colors, and grout grid already placed in ${coverageLabel}.`;
+
       const res = await fetch('/api/generate-room', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -729,13 +1062,13 @@ export default function RangeTileStudio({
           coverageLabel,
           targetWidth,
           targetHeight,
-          tileImageUrl: effectiveSwatchUrl,
-          tileName: activeTile.name,
+          tileImageUrl: wallStyle === 'fullset' ? effectiveBandUrls.hl || effectiveSwatchUrl : effectiveSwatchUrl,
+          tileName: wallStyle === 'fullset' ? `${activeTile.name} (Full Set)` : activeTile.name,
           tileBrand: activeTile.brand,
           tileSize: activeTile.size,
           tileFinish: activeTile.finish,
           surfaceTarget: 'wall',
-          extraNotes: `Strictly preserve the exact tile pattern, colors, and grout grid already placed in ${coverageLabel}. Keep the upper wall and any switches/sockets completely untouched.`,
+          extraNotes: `${styleNote} Keep the upper unpainted wall and any switches/sockets completely untouched.`,
         }),
       });
       const data = await res.json();
@@ -775,15 +1108,30 @@ export default function RangeTileStudio({
           alignItems: 'end',
         }}
       >
-        <label style={{ fontSize: '0.78rem', color: '#d7cfc4', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-          1. Wall Photo Upload (or test sample wall)
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handleWallUpload}
-            style={{ color: '#fff', fontSize: '0.8rem' }}
-          />
-        </label>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+          <span style={{ fontSize: '0.78rem', color: '#d7cfc4' }}>1. Wall Photo Upload (or drag &amp; drop)</span>
+          <label
+            className={`studio-upload-dropzone${dragOverUpload ? ' dragging' : ''}`}
+            onDragOver={(e) => { e.preventDefault(); setDragOverUpload(true); }}
+            onDragLeave={() => setDragOverUpload(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOverUpload(false);
+              processWallFile(e.dataTransfer.files?.[0]);
+            }}
+          >
+            <UploadCloud size={18} color="#e6a07e" style={{ flexShrink: 0 }} />
+            <div style={{ minWidth: 0, lineHeight: 1.25 }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {wallSourceName === 'sample-wall' ? 'Tap or drop wall photo' : wallSourceName}
+              </div>
+              <div style={{ fontSize: '0.67rem', color: '#9c948b' }}>
+                {wallSourceName === 'sample-wall' ? 'Using sample wall · JPG/PNG' : 'Click to replace photo'}
+              </div>
+            </div>
+            <input type="file" accept="image/*" onChange={handleWallUpload} />
+          </label>
+        </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
           <span style={{ fontSize: '0.78rem', color: '#d7cfc4' }}>2. Tool Mode</span>
@@ -889,20 +1237,51 @@ export default function RangeTileStudio({
             }}
           >
             <span>
-              {mode === 'cutout'
+              {compareMode
+                ? 'DRAG SLIDER LEFT / RIGHT TO COMPARE BEFORE & AFTER'
+                : mode === 'cutout'
                 ? 'DRAG A BOX OVER SWITCH / TAP / CORD TO KEEP SHARP'
                 : mode === 'range'
                 ? `CLICK / DRAG WALL — ${heightPct}% HEIGHT`
                 : 'DRAG 4 CORNERS TO FIT ANGLED WALL'}
             </span>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: '#cfc8be', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-              <input
-                type="checkbox"
-                checked={showOriginal}
-                onChange={(e) => setShowOriginal(e.target.checked)}
-              />
-              Original
-            </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowOriginal(false);
+                  setCompareMode((v) => !v);
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  padding: '0.2rem 0.55rem',
+                  borderRadius: '999px',
+                  border: compareMode ? '1px solid #e6a07e' : '1px solid #555',
+                  background: compareMode ? 'var(--accent)' : '#1c1917',
+                  color: '#fff',
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <SplitSquareHorizontal size={12} />
+                Before / After
+              </button>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.28rem', color: '#cfc8be', cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '0.7rem' }}>
+                <input
+                  type="checkbox"
+                  checked={showOriginal}
+                  onChange={(e) => {
+                    setShowOriginal(e.target.checked);
+                    if (e.target.checked) setCompareMode(false);
+                  }}
+                />
+                Original
+              </label>
+            </div>
           </div>
 
           <div
@@ -925,8 +1304,53 @@ export default function RangeTileStudio({
               style={{ width: '100%', height: 'auto', display: 'block' }}
             />
 
+            {/* Interactive Before / After Split Handle */}
+            {!showOriginal && compareMode && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  bottom: 0,
+                  left: `${splitPct}%`,
+                  width: '2px',
+                  marginLeft: '-1px',
+                  background: '#ffffff',
+                  boxShadow: '0 0 10px rgba(0,0,0,0.6)',
+                  pointerEvents: 'none',
+                }}
+              >
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '50%',
+                    left: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '50%',
+                    background: 'var(--accent)',
+                    border: '2px solid #ffffff',
+                    color: '#ffffff',
+                    fontSize: '0.82rem',
+                    fontWeight: 800,
+                    display: 'grid',
+                    placeItems: 'center',
+                    boxShadow: '0 4px 14px rgba(0,0,0,0.45)',
+                  }}
+                >
+                  ↔
+                </div>
+                <span style={{ position: 'absolute', top: '10px', right: '8px', padding: '0.16rem 0.45rem', borderRadius: '6px', background: 'rgba(20,16,12,0.78)', color: '#fff', fontSize: '0.62rem', fontWeight: 700 }}>
+                  BEFORE
+                </span>
+                <span style={{ position: 'absolute', top: '10px', left: '8px', padding: '0.16rem 0.45rem', borderRadius: '6px', background: 'rgba(166,75,42,0.9)', color: '#fff', fontSize: '0.62rem', fontWeight: 700 }}>
+                  AFTER
+                </span>
+              </div>
+            )}
+
             {/* Clean SVG Overlay (only show top handle line in range mode; full dashed box only while dragging) */}
-            {!showOriginal && (
+            {!showOriginal && !compareMode && (
               <svg
                 viewBox="0 0 100 100"
                 preserveAspectRatio="none"
@@ -996,7 +1420,7 @@ export default function RangeTileStudio({
               ))}
 
             {/* Floating Range Badge */}
-            {!showOriginal && mode === 'range' && (
+            {!showOriginal && !compareMode && mode === 'range' && (
               <div
                 style={{
                   position: 'absolute',
@@ -1116,8 +1540,51 @@ export default function RangeTileStudio({
             </label>
           </div>
 
-          {/* Kothari / Multi-Swatch Variant Selector (Highlighter / Light / Dark / Floor) */}
+          {/* Single Tile vs Full Set Wall Mode Toggle */}
           {activeTile?.swatches && activeTile.swatches.length > 1 && (
+            <div style={{ display: 'flex', gap: '0.4rem' }}>
+              <button
+                type="button"
+                onClick={() => setWallStyle('single')}
+                style={{
+                  flex: 1,
+                  padding: '0.42rem 0.6rem',
+                  borderRadius: '9px',
+                  border: wallStyle === 'single' ? '1.5px solid #e6a07e' : '1px solid #555',
+                  background: wallStyle === 'single' ? 'var(--accent)' : '#1c1917',
+                  color: '#fff',
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Single Tile
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setWallStyle('fullset');
+                  setHeightPct(100);
+                }}
+                style={{
+                  flex: 1,
+                  padding: '0.42rem 0.6rem',
+                  borderRadius: '9px',
+                  border: wallStyle === 'fullset' ? '1.5px solid #e6a07e' : '1px solid #555',
+                  background: wallStyle === 'fullset' ? 'var(--accent)' : '#1c1917',
+                  color: '#fff',
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Full Set (DK + HL + LT)
+              </button>
+            </div>
+          )}
+
+          {/* Kothari / Sekol Variant Selector (Single Tile mode) OR 3-Band Assignment (Full Set mode) */}
+          {activeTile?.swatches && activeTile.swatches.length > 1 && wallStyle === 'single' && (
             <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
               {activeTile.swatches.map((sw) => {
                 const isActive = effectiveSwatchUrl === sw.url;
@@ -1144,6 +1611,57 @@ export default function RangeTileStudio({
             </div>
           )}
 
+          {activeTile?.swatches && activeTile.swatches.length > 1 && wallStyle === 'fullset' && (
+            <div style={{ background: '#1c1917', border: '1px solid #3c3631', borderRadius: '12px', padding: '0.7rem', display: 'grid', gap: '0.55rem', fontSize: '0.73rem', color: '#d7cfc4' }}>
+              {[
+                { key: 'light', title: `Top (Light) · ${lightBandPct}%`, slider: null },
+                { key: 'hl', title: `Middle (Highlighter) · ${hlBandPct}%`, slider: { val: hlBandPct, min: 0, max: Math.max(0, 100 - darkBandPct), set: setHlBandPct } },
+                { key: 'dark', title: `Bottom (Dark) · ${darkBandPct}%`, slider: { val: darkBandPct, min: 10, max: 80, set: (v) => { setDarkBandPct(v); if (v + hlBandPct > 100) setHlBandPct(100 - v); } } },
+              ].map((band) => (
+                <div key={band.key} style={{ display: 'grid', gap: '0.28rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
+                    <span style={{ fontWeight: 700, color: '#e6a07e' }}>{band.title}</span>
+                    {band.slider && (
+                      <input
+                        type="range"
+                        min={band.slider.min}
+                        max={band.slider.max}
+                        value={band.slider.val}
+                        onChange={(e) => band.slider.set(Number(e.target.value))}
+                        style={{ width: '96px' }}
+                      />
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+                    {activeTile.swatches.map((sw) => {
+                      const active = effectiveBandUrls[band.key] === sw.url;
+                      return (
+                        <button
+                          key={`${band.key}-${sw.url}`}
+                          type="button"
+                          title={`Set ${sw.label} for ${band.key}`}
+                          onClick={() => setCustomBandUrls((prev) => ({ ...prev, [band.key]: sw.url }))}
+                          style={{
+                            padding: 0,
+                            border: active ? '2px solid #e6a07e' : '1px solid #4a433d',
+                            borderRadius: '6px',
+                            overflow: 'hidden',
+                            width: '36px',
+                            height: '28px',
+                            cursor: 'pointer',
+                            background: '#111',
+                          }}
+                        >
+                          <img src={sw.url} alt={sw.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Clean Tile Swatch Grid */}
           <div
             style={{
@@ -1164,6 +1682,7 @@ export default function RangeTileStudio({
                   title={`${tile.name} (${tile.brand})`}
                   onClick={() => {
                     setSelectedVariantUrl('');
+                    setCustomBandUrls({});
                     onSelectTileId?.(tile.id);
                   }}
                   style={{
@@ -1224,14 +1743,18 @@ export default function RangeTileStudio({
               <input type="range" min="2" max="10" value={tilesAcross} onChange={(e) => setTilesAcross(Number(e.target.value))} />
             </label>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem' }}>
               <label style={{ display: 'grid', gap: '0.18rem' }}>
                 <span>Grout: {groutPx}px</span>
                 <input type="range" min="0" max="6" value={groutPx} onChange={(e) => setGroutPx(Number(e.target.value))} />
               </label>
               <label style={{ display: 'grid', gap: '0.18rem' }}>
-                <span>Shadow Blend: {lightingBlend}%</span>
+                <span>Shadow: {lightingBlend}%</span>
                 <input type="range" min="0" max="100" value={lightingBlend} onChange={(e) => setLightingBlend(Number(e.target.value))} />
+              </label>
+              <label style={{ display: 'grid', gap: '0.18rem' }}>
+                <span>Bright: {tileBrightness}%</span>
+                <input type="range" min="85" max="130" value={tileBrightness} onChange={(e) => setTileBrightness(Number(e.target.value))} />
               </label>
             </div>
 
@@ -1282,7 +1805,11 @@ export default function RangeTileStudio({
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '1rem', marginTop: '0.1rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem 1rem', marginTop: '0.1rem' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer' }}>
+                <input type="checkbox" checked={realisticDetail} onChange={(e) => setRealisticDetail(e.target.checked)} />
+                Realism (Bevel + Shade)
+              </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer' }}>
                 <input type="checkbox" checked={glossSheen} onChange={(e) => setGlossSheen(e.target.checked)} />
                 Gloss Sheen
@@ -1310,7 +1837,7 @@ export default function RangeTileStudio({
             <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#e6a07e' }}>
               {aiViewMode === 'locked'
                 ? 'AI POLISHED RESULT · EXACT TILE (PIXEL-LOCKED)'
-                : 'AI POLISHED RESULT · RAW QWEN OUTPUT'}
+                : 'AI POLISHED RESULT · UNLOCKED PREVIEW'}
             </div>
             {aiPolishedUrl && (
               <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -1373,7 +1900,7 @@ export default function RangeTileStudio({
                   </label>
                 ) : (
                   <span style={{ fontSize: '0.74rem', color: '#9c948b' }}>
-                    Raw 4-step Qwen output (may shift stripe colors).
+                    Unlocked AI output (may shift high-contrast stripe colors).
                   </span>
                 )}
                 <a

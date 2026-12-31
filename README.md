@@ -18,10 +18,10 @@ flowchart LR
 ## Key Engineering Highlights
 
 - **Resumable, fault-tolerant LLM pipeline ([analyze-tiles.mjs](odisha-tiles-web/analyze-tiles.mjs)):** Analyzes extracted tile sheets in batches of 5 with dynamic Gemini Flash model selection, `429/503/404` fallback, 45s timeouts, retries, and incremental checkpointing (`ai-progress.json`) so progress is never lost or duplicated.
-- **Automated pixel-analysis cropping ([extract-clean-swatches.mjs](odisha-tiles-web/extract-clean-swatches.mjs), [extract-clean-rooms.mjs](odisha-tiles-web/extract-clean-rooms.mjs)):** Uses MuPDF WASM to strip PDF headers, logos, SKU text, and drop shadows — producing **206 logo-free tile swatch variants** (`Highlighter`, `Dark`, `Light`, `Floor`, and elevation designs) plus **44 installed room scenes** across `LEXO+ (Kothari)`, `Shreeji Artica`, and `SEKOL Ceramics`.
-- **Zero-cost in-browser try-on ([RangeTileStudio.jsx](odisha-tiles-web/src/components/RangeTileStudio.jsx)):** Interactive HTML5 `<canvas>` compositor with click/drag `%` wall coverage (e.g., 50% bathroom wall), subdivided bilinear **4-corner perspective warping**, blurred grayscale luminance shadow blending (prevents colored fixture bleed), **Keep Switch** cutout masking, grout/border controls, and matched `wall + mask + applied` dataset pair export.
-- **Hardened AI backend proxy ([server.mjs](odisha-tiles-web/server.mjs)):** Enforces path-traversal protection (`public/tiles` boundary check), 25MB payload caps, mask-aware prompt generation (3-image masked → 2-image fallback), and automatic failover across Hugging Face `Qwen-Image-Edit` Spaces with structured ZeroGPU quota error reporting.
-- **Real business features ([App.jsx](odisha-tiles-web/src/App.jsx)):** Filterable catalogue (search, brand, 6 room categories), 3D tilt/grout inspector, box quantity calculator with **7% mason cutting margin**, Odisha district selector, and pre-filled WhatsApp enquiry links.
+- **Automated pixel-analysis cropping ([extract-clean-swatches.mjs](odisha-tiles-web/extract-clean-swatches.mjs), [split-sekol-sets.mjs](odisha-tiles-web/split-sekol-sets.mjs), [extract-clean-rooms.mjs](odisha-tiles-web/extract-clean-rooms.mjs)):** Uses MuPDF WASM to strip PDF headers, logos, SKU text, and drop shadows — producing **243 clean single tile swatches** across 60 multi-tile sets (`Light`, `Highlighter`, `Dark`, `Floor`, and elevation designs) plus **75 set/room previews** across `LEXO+ (Kothari)`, `Shreeji Artica`, and `SEKOL Ceramics`.
+- **Zero-cost in-browser try-on ([RangeTileStudio.jsx](odisha-tiles-web/src/components/RangeTileStudio.jsx)):** Interactive HTML5 `<canvas>` compositor with **Full Set Wall Mode (`DK + HL + LT`)**, click/drag `%` wall coverage, seamless 4-corner perspective warping, drag-and-drop photo upload, **Before / After split slider**, showroom-bright normalized shadow blending, **per-tile micro-variation + 3D bevel grout**, auto-directional gloss sheen, **Keep Switch** cutout masking with soft shadows, and **Pixel-Locked AI Relight**.
+- **Hardened AI backend proxy ([server.mjs](odisha-tiles-web/server.mjs)):** Enforces path-traversal protection (`public/tiles/` boundary check), 25MB payload caps, aspect-matched output sizing, mask-aware Space prioritization (`linoyts` 3-image masked → `prithivMLmods` fallback), and dedicated relight prompting with structured ZeroGPU quota error reporting.
+- **Complete showroom UX ([App.jsx](odisha-tiles-web/src/App.jsx)):** Editorial `Cormorant Garamond` + `Manrope` typography, clickable hero room collage, **End-to-End Turnkey Services** (`Tiles & Marble`, `Safe Site Transport`, `Skilled Labour & Masons`), filterable catalogue with active filter chips, **Shortlist / Saved Tiles** drawer (`localStorage`), **shareable `#tile=<id>` links**, set-to-single-tile **3D inspector**, **mobile sticky bottom bar**, box calculator with **7% mason cutting margin**, **FAQ accordion**, and WhatsApp enquiry links.
 
 ## Project Structure
 
@@ -33,12 +33,13 @@ KPTraders/
 │   │   ├── components/RangeTileStudio.jsx # Instant Canvas range try-on + perspective + cutout masks
 │   │   └── data/generatedCatalogue.js     # AI-segmented 89-design catalogue metadata
 │   ├── public/tiles/
-│   │   ├── swatches/                      # 206 clean cropped swatches (+1 extra variant asset)
-│   │   └── rooms/                         # 44 clean installed room scene photos
+│   │   ├── swatches/                      # 243 clean cropped single tile swatches
+│   │   └── rooms/                         # 75 clean room & combined set preview photos
 │   ├── server.mjs                         # Local AI backend proxy (port 8787)
 │   ├── prepare-catalogues.mjs             # PDF page extraction via MuPDF
 │   ├── analyze-tiles.mjs                  # Resumable Gemini Vision batch tagger
 │   ├── extract-clean-swatches.mjs         # Automated swatch cropper
+│   ├── split-sekol-sets.mjs               # Splits Sekol sets into clean single tiles + set previews
 │   └── extract-clean-rooms.mjs            # Automated room-scene cropper
 └── ai-dataset/
     ├── README.md                          # Paired dataset schema (walls / tiles / masks / applied)
@@ -81,7 +82,7 @@ node extract-clean-rooms.mjs
 ## Current Status & Known Limitations
 
 - **Work in progress:** This repo represents the current working milestone before public deployment.
-- **Placeholder contact:** `SHOP_WHATSAPP` in `odisha-tiles-web/src/App.jsx` currently uses a placeholder number (`919876543210`).
+- **Placeholder contact details:** Update `SHOWROOM_INFO` in `odisha-tiles-web/src/App.jsx` (`whatsapp`, `phoneDisplay`, `address`, `timings`, `mapsUrl`) before going live.
 - **AI Polish quota:** Free Hugging Face ZeroGPU Spaces enforce daily per-account time limits; the in-browser **Range Try-On (Instant)** tab always works with zero limits.
 - **Custom model training:** `ai-dataset/train_tile_inpaint_colab.ipynb` is prepared for Google Colab (T4 GPU) and has **not** been fine-tuned locally due to the 4GB VRAM constraint on the dev machine. Note that the notebook trains an inpainting LoRA (wall + mask + text prompt), not an image-reference SKU copier.
 - **Gemini API image generation:** Not enabled because Gemini image generation requires paid billing (free tier is used only for vision tagging in `analyze-tiles.mjs`).

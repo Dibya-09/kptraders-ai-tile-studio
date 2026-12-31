@@ -1,14 +1,57 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  Layers,
+  Truck,
+  Hammer,
+  ArrowRight,
+  Heart,
+  Share2,
+  Check,
+  MapPin,
+  Clock,
+  Phone,
+  LayoutGrid,
+  Sparkles,
+  MessageCircle,
+  X,
+} from 'lucide-react';
 import { CATEGORIES, TILES, makeSampleTileImage } from './data/tilesData';
 import RangeTileStudio from './components/RangeTileStudio';
 
 const ITEMS_PER_PAGE = 6;
+const SHORTLIST_STORAGE_KEY = 'kptraders_saved_tiles_v1';
 
-// Business Details — KPTraders
+// Editable Showroom Details — update real WhatsApp number, address & Google Maps link here
 const BUSINESS_NAME = 'KPTraders';
 const OWNER_NAME = 'Ranjit Baral';
-// Replace with Ranjit Baral's real 10-digit WhatsApp number (keep 91 at front for India)
-const SHOP_WHATSAPP = '919876543210';
+const SHOWROOM_INFO = {
+  // Keep 91 at front for India (placeholder — replace with Ranjit Baral's real WhatsApp number)
+  whatsapp: '919876543210',
+  phoneDisplay: '+91 98765 43210',
+  address: 'Showroom Address, Odisha (Update in App.jsx)',
+  timings: 'Mon – Sun · 9:30 AM – 8:00 PM',
+  mapsUrl: 'https://maps.google.com/?q=Odisha+India',
+};
+const SHOP_WHATSAPP = SHOWROOM_INFO.whatsapp;
+
+const FAQ_ITEMS = [
+  {
+    q: 'Do you arrange transport and tile-laying masons across Odisha?',
+    a: 'Yes! KPTraders provides end-to-end service — curated tiles & marble, protected site delivery across Odisha districts, and experienced mason teams ready when your material arrives.',
+  },
+  {
+    q: 'Why does the box calculator add a 7% extra margin?',
+    a: 'During installation, masons cut tiles around corners, doors, pipes, and skirting. A 7% buffer prevents shortages mid-project and ensures every tile matches the exact same kiln batch shade.',
+  },
+  {
+    q: 'Are the room previews on my wall accurate to the actual design?',
+    a: 'Yes — Instant Range Try-On and Full Set Wall Mode place the exact cropped tile swatches onto your photo with 0% pattern drift, realistic grout lines, and room lighting shadows.',
+  },
+  {
+    q: 'How do I get pricing and check live stock availability?',
+    a: 'Shortlist your favourite designs with the heart icon (or use the Box Calculator), then tap WhatsApp Enquiry. You will get live batch stock, showroom rates, transport, and labour estimates directly from Ranjit Baral.',
+  },
+];
 
 const FALLBACK_TILE_IMG = makeSampleTileImage('#efebe4', '#b8b0a4', 'Tile Preview');
 
@@ -85,17 +128,34 @@ function createInitialRoomSurfaces() {
   return obj;
 }
 
+function getInitialTileFromHash() {
+  if (typeof window === 'undefined') return null;
+  const match = window.location.hash.match(/^#tile=([a-zA-Z0-9_-]+)$/);
+  return match ? TILES.find((t) => t.id === match[1]) || null : null;
+}
+
 export default function App() {
+  const initialHashTile = getInitialTileFromHash();
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedBrand, setSelectedBrand] = useState('All Brands');
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
 
-  const [activeTile, setActiveTile] = useState(null);
+  const [activeTile, setActiveTile] = useState(initialHashTile);
   const [activeSwatchUrl, setActiveSwatchUrl] = useState('');
-  const [tiltX, setTiltX] = useState(10);
-  const [tiltY, setTiltY] = useState(-14);
-  const [viewMode3D, setViewMode3D] = useState('single');
+  const [copiedTileId, setCopiedTileId] = useState('');
+  const [shortlistOpen, setShortlistOpen] = useState(false);
+  const [savedIds, setSavedIds] = useState(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(SHORTLIST_STORAGE_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [tiltX, setTiltX] = useState(initialHashTile?.isSquareSwatch ? 16 : 8);
+  const [tiltY, setTiltY] = useState(initialHashTile?.isSquareSwatch ? -18 : -12);
+  const [viewMode3D, setViewMode3D] = useState(initialHashTile?.isSquareSwatch ? 'grid' : 'single');
   const [groutColor, setGroutColor] = useState('#e8e2d8');
   const [dragging, setDragging] = useState(false);
   const [lastPointer, setLastPointer] = useState({ x: 0, y: 0 });
@@ -105,6 +165,7 @@ export default function App() {
 
   const [roomTile, setRoomTile] = useState(defaultFloorTile);
   const [roomSwatchUrl, setRoomSwatchUrl] = useState('');
+  const [fullSetNonce, setFullSetNonce] = useState(0);
   const [surfaceTarget, setSurfaceTarget] = useState('wall');
   const [uploadedRoom, setUploadedRoom] = useState(null);
   const [aiNotes, setAiNotes] = useState('');
@@ -130,6 +191,82 @@ export default function App() {
   const [boxSqFt, setBoxSqFt] = useState(12);
   const [district, setDistrict] = useState('Khordha (Bhubaneswar)');
   const [customerName, setCustomerName] = useState('');
+  const [needTransport, setNeedTransport] = useState(true);
+  const [needMasons, setNeedMasons] = useState(true);
+
+  // Persist shortlist in localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(SHORTLIST_STORAGE_KEY, JSON.stringify(savedIds));
+    } catch {
+      // Ignore private-browsing storage errors
+    }
+  }, [savedIds]);
+
+  // Close open modals cleanly on Escape key
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setActiveTile(null);
+        setShortlistOpen(false);
+        if (window.location.hash.startsWith('#tile=')) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  function openTileModal(tile) {
+    setTiltX(tile.isSquareSwatch ? 16 : 8);
+    setTiltY(tile.isSquareSwatch ? -18 : -12);
+    setViewMode3D(tile.isSquareSwatch ? 'grid' : 'single');
+    setActiveSwatchUrl('');
+    setActiveTile(tile);
+    window.history.replaceState(null, '', `#tile=${tile.id}`);
+  }
+
+  function closeTileModal() {
+    setActiveTile(null);
+    if (window.location.hash.startsWith('#tile=')) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  }
+
+  function toggleSavedTile(tileId, e) {
+    e?.stopPropagation();
+    setSavedIds((prev) =>
+      prev.includes(tileId) ? prev.filter((id) => id !== tileId) : [...prev, tileId]
+    );
+  }
+
+  async function copyShareLink(tile) {
+    const url = `${window.location.origin}${window.location.pathname}#tile=${tile.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedTileId(tile.id);
+      setTimeout(() => setCopiedTileId(''), 1800);
+    } catch {
+      window.prompt('Copy this tile link:', url);
+    }
+  }
+
+  const savedTiles = savedIds
+    .map((id) => TILES.find((t) => t.id === id))
+    .filter(Boolean);
+
+  const shortlistWhatsappUrl = `https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(
+    `Namaskar ${OWNER_NAME} (${BUSINESS_NAME})!\n` +
+      `I shortlisted ${savedTiles.length} design(s) from your website:\n` +
+      savedTiles.map((t, i) => `${i + 1}. ${t.name} (${t.brand}, ${t.size})`).join('\n') +
+      `\nServices needed: ${[
+        'Tiles & Marble',
+        needTransport ? 'Transport' : null,
+        needMasons ? 'Masons' : null,
+      ].filter(Boolean).join(' + ')}\n` +
+      `Please share availability and best showroom estimate.`
+  )}`;
 
   const brandOptions = ['All Brands', ...new Set(TILES.map((t) => t.brand))];
   const visibleCategories = CATEGORIES.filter(
@@ -161,13 +298,20 @@ export default function App() {
     Math.ceil(((Number(areaSqFt) || 0) * 1.07) / boxSqFt)
   );
 
+  const selectedServices = [
+    'Tiles & Marble Supply',
+    needTransport ? 'Site Transport' : null,
+    needMasons ? 'Skilled Mason / Labour Team' : null,
+  ].filter(Boolean).join(' + ');
+
   const whatsappText = encodeURIComponent(
     `Namaskar ${OWNER_NAME} (${BUSINESS_NAME})!\n` +
       `Customer: ${customerName || 'Website Visitor'}\n` +
       `Delivery District: ${district}\n` +
+      `Services Required: ${selectedServices}\n` +
       `Selected Design: ${quoteTile?.name} (${quoteTile?.brand}, ${quoteTile?.size})\n` +
       `Area: ${areaSqFt} sq.ft (~${boxesNeeded} boxes including 7% mason margin)\n` +
-      `Please share availability and best showroom rate.`
+      `Please share availability and complete estimate.`
   );
   const whatsappUrl = `https://wa.me/${SHOP_WHATSAPP}?text=${whatsappText}`;
 
@@ -198,11 +342,12 @@ export default function App() {
     return Boolean(tile.isSquareSwatch || /300\s*[×x]\s*300/i.test(tile.size || ''));
   }
 
-  function sendToVisualizer(tile, specificSwatchUrl = '', targetTab = 'range') {
+  function sendToVisualizer(tile, specificSwatchUrl = '', targetTab = 'range', openFullSet = false) {
     const resolvedSwatch =
       specificSwatchUrl || tile.swatchUrl || tile.imageUrl || '';
     setRoomTile(tile);
     setRoomSwatchUrl(resolvedSwatch);
+    if (openFullSet) setFullSetNonce((n) => n + 1);
     setAiResultUrl('');
     setAiError('');
     if (tile.category === 'kitchen') setSurfaceTarget('kitchen');
@@ -453,10 +598,11 @@ export default function App() {
             <strong
               style={{
                 fontFamily: 'var(--font-display)',
-                fontSize: '1.45rem',
+                fontSize: '1.7rem',
                 fontWeight: 700,
                 color: 'var(--accent)',
-                letterSpacing: '-0.02em',
+                letterSpacing: '-0.015em',
+                lineHeight: 1,
               }}
             >
               {BUSINESS_NAME}
@@ -489,13 +635,13 @@ export default function App() {
           <div>
             <p className="hero-eyebrow">
               <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent)', display: 'inline-block' }} />
-              Odisha Showroom · Prop. {OWNER_NAME}
+              Fine Ceramics &amp; Architectural Stone
             </p>
             <h1 className="hero-title">
-              Curated Tiles &amp; <em>Natural Marble</em> for Every Room.
+              Every Wall Has a <em>Second Story.</em>
             </h1>
             <p className="hero-subtitle">
-              Discover complete wall sets and floor collections from <strong>LEXO+ (Kothari)</strong>, <strong>Shreeji Artica</strong>, and <strong>SEKOL Ceramics</strong>. Inspect every single tile in 3D and preview it on your own wall before you buy.
+              Turn blank rooms into spaces worth remembering — inspect every single tile up close and see it installed before you buy.
             </p>
             <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap', alignItems: 'center' }}>
               <a href="#visualizer" className="btn-primary" style={{ textDecoration: 'none' }}>
@@ -529,13 +675,7 @@ export default function App() {
               const heroMain = TILES.find((t) => t.id === 'kothari-p02') || TILES[0];
               const heroTop = TILES.find((t) => t.id === 'kothari-p06') || TILES[1] || TILES[0];
               const heroBottom = TILES.find((t) => t.id === 'kothari-p24') || TILES[2] || TILES[0];
-              const openHeroTile = (tile) => {
-                setTiltX(tile.isSquareSwatch ? 16 : 8);
-                setTiltY(tile.isSquareSwatch ? -18 : -12);
-                setViewMode3D('single');
-                setActiveSwatchUrl('');
-                setActiveTile(tile);
-              };
+              const openHeroTile = (tile) => openTileModal(tile);
               return (
                 <>
                   <button
@@ -583,12 +723,81 @@ export default function App() {
         </div>
       </header>
 
+      {/* ---------------- END-TO-END TURNKEY SERVICES ---------------- */}
+      <section className="services-section" aria-label="Complete Showroom to Site Services">
+        <div className="container">
+          <div className="services-header">
+            <div>
+              <p className="services-eyebrow">End-to-End Home Service</p>
+              <h2 style={{ fontSize: 'clamp(1.95rem, 3.4vw, 2.85rem)', margin: 0 }}>
+                Not Just Tiles — <em style={{ color: 'var(--accent)', fontStyle: 'italic', fontWeight: 600 }}>We Handle Everything.</em>
+              </h2>
+            </div>
+            <p style={{ margin: 0, maxWidth: '390px', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+              From showroom selection to safe delivery and expert laying — one trusted team for your entire space.
+            </p>
+          </div>
+
+          <div className="services-frame">
+            <div className="services-grid">
+              {[
+                {
+                  num: '01',
+                  tag: `${TILES.length}+ Designs`,
+                  title: 'Tiles & Natural Marble',
+                  desc: 'Curated wall sets, vitrified floors, elevation stone, and temple concepts — inspect every tile in 3D.',
+                  Icon: Layers,
+                },
+                {
+                  num: '02',
+                  tag: 'All Odisha',
+                  title: 'Safe Site Transport',
+                  desc: 'Protected loading and doorstep delivery across Odisha so every slab arrives crack-free and on time.',
+                  Icon: Truck,
+                },
+                {
+                  num: '03',
+                  tag: 'Expert Team',
+                  title: 'Skilled Labour & Masons',
+                  desc: 'Experienced craftsmen for clean leveling, precise cuts, and crisp grout lines — ready when tiles arrive.',
+                  Icon: Hammer,
+                },
+              ].map(({ num, tag, title, desc, Icon }) => (
+                <article key={num} className="service-card">
+                  <div className="service-card-top">
+                    <div className="service-icon-box"><Icon size={20} strokeWidth={1.9} /></div>
+                    <div className="service-meta">
+                      <span className="service-tag">{tag}</span>
+                      <span className="service-step">{num}</span>
+                    </div>
+                  </div>
+                  <div className="service-body">
+                    <span className="service-mobile-tag">{num} · {tag}</span>
+                    <h3 className="service-title">{title}</h3>
+                    <p className="service-desc">{desc}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className="services-promise">
+              <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>
+                One call. One invoice. <span style={{ color: '#e6a07e' }}>Zero coordination headache</span> between shop, driver &amp; mistri.
+              </span>
+              <a href="#quote" className="services-cta">
+                Book Complete Service <ArrowRight size={15} />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ---------------- SEGMENTED TILE CATALOGUE ---------------- */}
       <section id="catalogue" className="container" style={{ padding: '3rem 0' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.85rem' }}>
           <h2 style={{ margin: 0 }}>Browse by Room & Brand</h2>
 
-          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
             <input
               type="text"
               placeholder="Search SKU or finish (e.g. 3058, Dolphin, 3D)..."
@@ -597,7 +806,7 @@ export default function App() {
                 setSearchQuery(e.target.value);
                 setPage(1);
               }}
-              style={{ padding: '0.52rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border)', minWidth: '240px', background: '#fff' }}
+              style={{ padding: '0.52rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border)', minWidth: '220px', flex: '1 1 220px', background: '#fff' }}
             />
             <select
               value={selectedBrand}
@@ -610,8 +819,57 @@ export default function App() {
                 </option>
               ))}
             </select>
+            <button
+              type="button"
+              onClick={() => setShortlistOpen(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                padding: '0.52rem 0.9rem',
+                borderRadius: '8px',
+                border: savedTiles.length > 0 ? '1px solid var(--accent)' : '1px solid var(--border)',
+                background: savedTiles.length > 0 ? '#fff5f0' : '#fff',
+                color: savedTiles.length > 0 ? 'var(--accent)' : 'var(--text-main)',
+                fontWeight: 700,
+                fontSize: '0.84rem',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Heart size={15} fill={savedTiles.length > 0 ? 'var(--accent)' : 'none'} />
+              Saved ({savedTiles.length})
+            </button>
           </div>
         </div>
+
+        {(selectedCategory !== 'all' || selectedBrand !== 'All Brands' || searchQuery.trim()) && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center', marginTop: '0.75rem', fontSize: '0.78rem' }}>
+            <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Active filters:</span>
+            {selectedCategory !== 'all' && (
+              <button type="button" onClick={() => changeCategory('all')} style={{ padding: '0.2rem 0.6rem', borderRadius: '999px', border: '1px solid var(--border)', background: '#fff', cursor: 'pointer', fontWeight: 600 }}>
+                {CATEGORIES.find((c) => c.id === selectedCategory)?.label} ×
+              </button>
+            )}
+            {selectedBrand !== 'All Brands' && (
+              <button type="button" onClick={() => changeBrand('All Brands')} style={{ padding: '0.2rem 0.6rem', borderRadius: '999px', border: '1px solid var(--border)', background: '#fff', cursor: 'pointer', fontWeight: 600 }}>
+                {selectedBrand} ×
+              </button>
+            )}
+            {searchQuery.trim() && (
+              <button type="button" onClick={() => { setSearchQuery(''); setPage(1); }} style={{ padding: '0.2rem 0.6rem', borderRadius: '999px', border: '1px solid var(--border)', background: '#fff', cursor: 'pointer', fontWeight: 600 }}>
+                “{searchQuery.trim()}” ×
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => { setSelectedCategory('all'); setSelectedBrand('All Brands'); setSearchQuery(''); setPage(1); }}
+              style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}
+            >
+              Clear all
+            </button>
+          </div>
+        )}
 
         <div className="pill-scroll" style={{ margin: '1.15rem 0 1.4rem' }}>
           {visibleCategories.map((cat) => (
@@ -649,13 +907,7 @@ export default function App() {
                 <div
                   key={tile.id}
                   className="tile-card"
-                  onClick={() => {
-                    setTiltX(tile.isSquareSwatch ? 16 : 8);
-                    setTiltY(tile.isSquareSwatch ? -18 : -12);
-                    setViewMode3D(tile.isSquareSwatch ? 'grid' : 'single');
-                    setActiveSwatchUrl('');
-                    setActiveTile(tile);
-                  }}
+                  onClick={() => openTileModal(tile)}
                 >
                   <div className="tile-img-wrap" style={{ background: tile.isSquareSwatch ? '#f2ede4' : '#f5f1eb' }}>
                     <img
@@ -673,6 +925,15 @@ export default function App() {
                       }}
                     />
                     <div className="gloss-sheen" />
+                    <button
+                      type="button"
+                      className={`tile-heart-btn${savedIds.includes(tile.id) ? ' saved' : ''}`}
+                      onClick={(e) => toggleSavedTile(tile.id, e)}
+                      aria-label={savedIds.includes(tile.id) ? 'Remove from shortlist' : 'Save to shortlist'}
+                      title={savedIds.includes(tile.id) ? 'Saved in shortlist' : 'Save design'}
+                    >
+                      <Heart size={16} fill={savedIds.includes(tile.id) ? 'currentColor' : 'none'} />
+                    </button>
                     <span className="tile-3d-badge">
                       {tile.swatches && tile.swatches.length > 1
                         ? `${tile.swatches.length} Tiles · 3D`
@@ -722,14 +983,11 @@ export default function App() {
         <div className="container">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.35rem' }}>
             <div>
-              <p style={{ color: '#e6a07e', fontWeight: 700, fontSize: '0.78rem', margin: 0, letterSpacing: '0.08em' }}>
-                FREE HUGGING FACE QWEN-IMAGE-EDIT-2511
-              </p>
-              <h2 style={{ margin: '0.25rem 0 0.45rem', color: '#fff' }}>
+              <h2 style={{ margin: '0 0 0.45rem', color: '#fff' }}>
                 {BUSINESS_NAME} AI Room Renovation Studio
               </h2>
               <p style={{ color: '#cfc8be', maxWidth: '660px', margin: 0 }}>
-                Build an entire room (4 walls + floor + ceiling) to see every individual surface generated first and then the whole room fitted together — or quickly test a single wall photo!
+                Picture it before you build it — stack full wall sets, preview single tiles on your own photo, or design an entire room in 3D in seconds.
               </p>
             </div>
 
@@ -792,6 +1050,7 @@ export default function App() {
               }}
               selectedVariantUrl={roomSwatchUrl}
               onSelectVariantUrl={setRoomSwatchUrl}
+              fullSetNonce={fullSetNonce}
             />
           )}
 
@@ -1164,7 +1423,7 @@ export default function App() {
                   <div style={{ padding: '0.65rem 0.95rem', fontSize: '0.78rem', fontWeight: 700, color: '#e6a07e' }}>AFTER — AI FITTED ({roomTile?.name})</div>
                   <div style={{ height: '320px', display: 'grid', placeItems: 'center', background: '#171513', padding: aiResultUrl ? 0 : '1.5rem', textAlign: 'center' }}>
                     {aiLoading ? (
-                      <span style={{ color: '#e6a07e' }}>Fitting {roomTile?.name} via Qwen-Image-Edit...</span>
+                      <span style={{ color: '#e6a07e' }}>Fitting {roomTile?.name} onto your photo...</span>
                     ) : aiResultUrl ? (
                       <img src={aiResultUrl} alt="After AI" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
@@ -1264,20 +1523,178 @@ export default function App() {
                 </option>
               ))}
             </select>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem', padding: '0.6rem 0.8rem', borderRadius: '10px', background: '#faf5ec', border: '1px solid #eadcc5', fontSize: '0.82rem', fontWeight: 600 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}>
+                <input type="checkbox" checked={needTransport} onChange={(e) => setNeedTransport(e.target.checked)} />
+                Need Transport / Delivery
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}>
+                <input type="checkbox" checked={needMasons} onChange={(e) => setNeedMasons(e.target.checked)} />
+                Need Skilled Masons / Labour
+              </label>
+            </div>
             <a href={whatsappUrl} target="_blank" rel="noreferrer" className="btn-primary" style={{ textDecoration: 'none', textAlign: 'center', marginTop: '0.25rem' }}>
               Enquire With {BUSINESS_NAME} on WhatsApp
             </a>
           </div>
         </div>
+
+        {/* Showroom Contact Strip */}
+        <div className="showroom-strip">
+          <a href={`tel:${SHOWROOM_INFO.phoneDisplay.replace(/\s+/g, '')}`} className="showroom-info-card">
+            <div className="service-icon-box" style={{ width: '38px', height: '38px' }}><Phone size={17} /></div>
+            <div>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Call Showroom</div>
+              <div style={{ fontSize: '0.9rem', fontWeight: 700 }}>{SHOWROOM_INFO.phoneDisplay}</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Prop. {OWNER_NAME}</div>
+            </div>
+          </a>
+          <a href={SHOWROOM_INFO.mapsUrl} target="_blank" rel="noreferrer" className="showroom-info-card">
+            <div className="service-icon-box" style={{ width: '38px', height: '38px' }}><MapPin size={17} /></div>
+            <div>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Visit Us</div>
+              <div style={{ fontSize: '0.88rem', fontWeight: 700 }}>{SHOWROOM_INFO.address}</div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>Open in Google Maps →</div>
+            </div>
+          </a>
+          <div className="showroom-info-card">
+            <div className="service-icon-box" style={{ width: '38px', height: '38px' }}><Clock size={17} /></div>
+            <div>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Showroom Hours</div>
+              <div style={{ fontSize: '0.9rem', fontWeight: 700 }}>{SHOWROOM_INFO.timings}</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Transport &amp; Masons on call</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------- FAQ ACCORDION ---------------- */}
+      <section className="container faq-section" aria-label="Frequently Asked Questions">
+        <div style={{ marginBottom: '1.15rem' }}>
+          <p className="services-eyebrow">Helpful Answers</p>
+          <h2 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.35rem)', margin: 0 }}>
+            Common Questions
+          </h2>
+        </div>
+        <div className="faq-list">
+          {FAQ_ITEMS.map((item) => (
+            <details key={item.q} className="faq-item">
+              <summary>
+                <span>{item.q}</span>
+                <span className="faq-plus">+</span>
+              </summary>
+              <p className="faq-answer">{item.a}</p>
+            </details>
+          ))}
+        </div>
       </section>
 
       {/* ---------------- BRANDED FOOTER ---------------- */}
-      <footer style={{ background: '#1c1a18', color: '#cfc8be', padding: '2rem 0', textAlign: 'center', fontSize: '0.88rem' }}>
+      <footer className="site-footer" style={{ background: '#1c1a18', color: '#cfc8be', padding: '2.2rem 0', textAlign: 'center', fontSize: '0.88rem' }}>
         <div className="container">
-          <strong style={{ color: '#fff', fontSize: '1rem' }}>{BUSINESS_NAME} — Tiles & Marbles</strong>
-          <div style={{ marginTop: '0.3rem' }}>Proprietor: {OWNER_NAME} · Serving Homes & Builders Across Odisha</div>
+          <strong style={{ color: '#fff', fontSize: '1.2rem', fontFamily: 'var(--font-display)' }}>{BUSINESS_NAME} — Fine Ceramics &amp; Architectural Stone</strong>
+          <div style={{ marginTop: '0.32rem' }}>Tiles, Marble, Transport &amp; Skilled Mason Team · Prop. {OWNER_NAME} · Serving Odisha</div>
         </div>
       </footer>
+
+      {/* ---------------- MOBILE STICKY BOTTOM BAR ---------------- */}
+      <nav className="mobile-bottom-bar" aria-label="Quick Mobile Navigation">
+        <a href="#catalogue" className="mobile-bottom-btn">
+          <LayoutGrid size={18} />
+          <span>Tiles</span>
+        </a>
+        <a href="#visualizer" className="mobile-bottom-btn">
+          <Sparkles size={18} />
+          <span>Try Wall</span>
+        </a>
+        <button type="button" className="mobile-bottom-btn" onClick={() => setShortlistOpen(true)}>
+          <Heart size={18} fill={savedTiles.length > 0 ? '#e6a07e' : 'none'} />
+          {savedTiles.length > 0 && <span className="mobile-bottom-badge">{savedTiles.length}</span>}
+          <span>Saved</span>
+        </button>
+        <a href={savedTiles.length > 0 ? shortlistWhatsappUrl : whatsappUrl} target="_blank" rel="noreferrer" className="mobile-bottom-btn primary">
+          <MessageCircle size={18} />
+          <span>WhatsApp</span>
+        </a>
+      </nav>
+
+      {/* ---------------- SHORTLIST / SAVED TILES DRAWER ---------------- */}
+      {shortlistOpen && (
+        <div
+          onClick={() => setShortlistOpen(false)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.62)', display: 'flex', justifyContent: 'flex-end', zIndex: 1000 }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: 'min(420px, 100%)', height: '100%', background: '#fdfbf7', display: 'flex', flexDirection: 'column', boxShadow: '-12px 0 36px rgba(0,0,0,0.22)' }}
+          >
+            <div style={{ padding: '1.15rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: '1.55rem' }}>Saved Shortlist</h2>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  {savedTiles.length} design{savedTiles.length === 1 ? '' : 's'} ready to send on WhatsApp
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShortlistOpen(false)}
+                aria-label="Close shortlist"
+                style={{ width: '34px', height: '34px', borderRadius: '50%', border: '1px solid var(--border)', background: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }}
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            <div style={{ flex: 1, overflowY: 'auto', padding: '1rem 1.25rem', display: 'grid', gap: '0.75rem', alignContent: 'start' }}>
+              {savedTiles.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--text-muted)' }}>
+                  <Heart size={32} style={{ opacity: 0.35, marginBottom: '0.6rem' }} />
+                  <p style={{ margin: 0, fontSize: '0.9rem' }}>Tap the heart icon on any tile to shortlist your favourites and send them all together on WhatsApp.</p>
+                </div>
+              ) : (
+                savedTiles.map((t) => (
+                  <div key={t.id} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', background: '#fff', border: '1px solid var(--border)', borderRadius: '12px', padding: '0.6rem' }}>
+                    <img
+                      src={t.imageUrl}
+                      alt={t.name}
+                      onClick={() => { setShortlistOpen(false); openTileModal(t); }}
+                      style={{ width: '64px', height: '64px', objectFit: 'cover', borderRadius: '8px', cursor: 'pointer', flexShrink: 0 }}
+                    />
+                    <div style={{ flex: 1, minWidth: 0, cursor: 'pointer' }} onClick={() => { setShortlistOpen(false); openTileModal(t); }}>
+                      <div style={{ fontSize: '0.7rem', color: 'var(--accent)', fontWeight: 700 }}>{t.brand}</div>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.name}</div>
+                      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t.size}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => toggleSavedTile(t.id, e)}
+                      aria-label={`Remove ${t.name}`}
+                      style={{ width: '30px', height: '30px', borderRadius: '50%', border: '1px solid var(--border)', background: '#faf7f2', display: 'grid', placeItems: 'center', cursor: 'pointer', flexShrink: 0 }}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {savedTiles.length > 0 && (
+              <div style={{ padding: '1rem 1.25rem', borderTop: '1px solid var(--border)', background: '#fff', display: 'grid', gap: '0.55rem' }}>
+                <a href={shortlistWhatsappUrl} target="_blank" rel="noreferrer" className="btn-primary" style={{ textDecoration: 'none', textAlign: 'center' }}>
+                  Send {savedTiles.length} Saved Design{savedTiles.length === 1 ? '' : 's'} on WhatsApp
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setSavedIds([])}
+                  style={{ padding: '0.5rem', borderRadius: '10px', border: '1px solid var(--border)', background: 'transparent', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', cursor: 'pointer' }}
+                >
+                  Clear Shortlist
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ---------------- 3D SET & SINGLE-TILE INSPECTOR POPUP ---------------- */}
       {activeTile && (() => {
@@ -1292,7 +1709,7 @@ export default function App() {
 
         return (
           <div
-            onClick={() => setActiveTile(null)}
+            onClick={closeTileModal}
             style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.72)', display: 'grid', placeItems: 'center', padding: '1rem', zIndex: 999, overflowY: 'auto' }}
           >
             <div
@@ -1405,14 +1822,35 @@ export default function App() {
 
               {/* Right: Set Details + Individual Single Tiles Grid + AI Actions */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
-                <div>
-                  <small style={{ color: 'var(--accent)', fontWeight: 700 }}>{activeTile.brand}</small>
-                  <h2 style={{ margin: '0.18rem 0 0.45rem', fontSize: '1.35rem' }}>{activeTile.name}</h2>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1rem', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                    <span><strong>Size:</strong> {activeTile.size}</span>
-                    <span><strong>Finish:</strong> {activeTile.finish}</span>
-                    <span><strong>Thickness:</strong> {activeTile.thickness}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.6rem' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <small style={{ color: 'var(--accent)', fontWeight: 700 }}>{activeTile.brand}</small>
+                    <h2 style={{ margin: '0.18rem 0 0.45rem', fontSize: '1.45rem' }}>{activeTile.name}</h2>
                   </div>
+                  <div style={{ display: 'flex', gap: '0.35rem', flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      onClick={(e) => toggleSavedTile(activeTile.id, e)}
+                      title={savedIds.includes(activeTile.id) ? 'Saved in shortlist' : 'Save design'}
+                      style={{ width: '34px', height: '34px', borderRadius: '50%', border: '1px solid var(--border)', background: savedIds.includes(activeTile.id) ? 'var(--accent)' : '#fff', color: savedIds.includes(activeTile.id) ? '#fff' : 'var(--text-main)', display: 'grid', placeItems: 'center', cursor: 'pointer' }}
+                    >
+                      <Heart size={15} fill={savedIds.includes(activeTile.id) ? 'currentColor' : 'none'} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copyShareLink(activeTile)}
+                      title="Copy direct share link"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem', height: '34px', padding: '0 0.65rem', borderRadius: '999px', border: '1px solid var(--border)', background: copiedTileId === activeTile.id ? '#eef7f0' : '#fff', color: copiedTileId === activeTile.id ? '#1f6f3c' : 'var(--text-main)', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer' }}
+                    >
+                      {copiedTileId === activeTile.id ? <Check size={14} /> : <Share2 size={14} />}
+                      {copiedTileId === activeTile.id ? 'Copied' : 'Share'}
+                    </button>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1rem', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                  <span><strong>Size:</strong> {activeTile.size}</span>
+                  <span><strong>Finish:</strong> {activeTile.finish}</span>
+                  <span><strong>Thickness:</strong> {activeTile.thickness}</span>
                 </div>
 
                 {/* Single Tiles Inside This Set */}
@@ -1475,18 +1913,31 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Actions for Selected Single Tile */}
+                {/* Actions for Selected Single Tile or Full Set */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginTop: 'auto', paddingTop: '0.5rem' }}>
+                  {swatches.length > 1 && (
+                    <button
+                      className="btn-primary"
+                      onClick={() => sendToVisualizer(activeTile, selectedSwatchObj.url, 'range', true)}
+                      style={{ fontSize: '0.84rem' }}
+                    >
+                      Try Full Set on Wall
+                    </button>
+                  )}
                   <button
-                    className="btn-primary"
-                    onClick={() => sendToVisualizer(activeTile, selectedSwatchObj.url, 'range')}
-                    style={{ fontSize: '0.84rem' }}
+                    className={swatches.length > 1 ? undefined : 'btn-primary'}
+                    onClick={() => sendToVisualizer(activeTile, selectedSwatchObj.url, 'range', false)}
+                    style={
+                      swatches.length > 1
+                        ? { padding: '0.62rem 0.95rem', borderRadius: '10px', border: '1px solid var(--accent)', background: '#fff7f2', color: 'var(--accent)', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }
+                        : { fontSize: '0.84rem' }
+                    }
                   >
-                    {isShowingSingle ? `Try "${selectedSwatchObj.label}" (Instant)` : 'Try Single Tile (Instant)'}
+                    {isShowingSingle ? `Try "${selectedSwatchObj.label}"` : 'Try Single Tile'}
                   </button>
                   <button
-                    onClick={() => sendToVisualizer(activeTile, selectedSwatchObj.url, 'single')}
-                    style={{ padding: '0.62rem 0.95rem', borderRadius: '10px', border: '1px solid var(--accent)', background: '#fff7f2', color: 'var(--accent)', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }}
+                    onClick={() => sendToVisualizer(activeTile, selectedSwatchObj.url, 'single', false)}
+                    style={{ padding: '0.62rem 0.95rem', borderRadius: '10px', border: '1px solid var(--accent)', background: '#fff', color: 'var(--accent)', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }}
                   >
                     AI Generate Room
                   </button>
@@ -1501,7 +1952,7 @@ export default function App() {
                     Estimate Boxes
                   </button>
                   <button
-                    onClick={() => setActiveTile(null)}
+                    onClick={closeTileModal}
                     style={{ padding: '0.62rem 0.95rem', borderRadius: '10px', border: '1px solid var(--border)', background: '#fff', fontSize: '0.82rem', cursor: 'pointer' }}
                   >
                     Close

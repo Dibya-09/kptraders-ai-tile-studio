@@ -3,7 +3,7 @@
 Is folder mein 4 subfolders aur ek Google Colab training notebook hai:
 
 1. **`walls/`** — Sirf raw wall / room ki photos (bina tiles lagaye).
-2. **`tiles/`** — Sirf clean **cropped** tile swatches (dhyan dein: `odisha-tiles-web/public/tiles/` ki images mein abhi logo/header text hai, unhe pehle crop karein).
+2. **`tiles/`** — Clean **cropped** single tile swatches (already extracted in `odisha-tiles-web/public/tiles/swatches/` — 243 clean swatches with zero headers/logos).
 3. **`masks/`** — Exact range selection mask (`.png`, **black = wall unchanged**, **white = jahan tile lagega**, jaise lower 50% wall).
 4. **`applied/`** — Final target image jahan wahi wall par wahi tile exact masked range mein apply hua ho.
 
