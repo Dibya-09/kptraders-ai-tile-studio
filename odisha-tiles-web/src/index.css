@@ -528,8 +528,20 @@ button, input, select {
   display: flex;
   gap: 0.65rem;
   overflow-x: auto;
-  padding-bottom: 0.5rem;
-  scrollbar-width: thin;
+  padding-bottom: 0.25rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.pill-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .pill-scroll {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
 }
 
 /* Realistic tile card hover lift + ceramic gloss sheen */
