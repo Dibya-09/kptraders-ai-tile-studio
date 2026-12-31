@@ -32,8 +32,8 @@ const SHOWROOM_INFO = {
       name: 'Ranjit Baral',
       shortName: 'Ranjit Baral',
       role: 'Proprietor',
-      whatsapp: '917008577066',
-      phoneDisplay: '+91 70085 77066',
+      whatsapp: '919502321984',
+      phoneDisplay: '+91 95023 21984',
     },
     {
       id: 'dibya',
