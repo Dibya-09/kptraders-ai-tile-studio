@@ -2,17 +2,19 @@
 
 A full-stack proof of concept built for **KPTraders (Tiles & Marbles, Odisha)** that turns messy supplier PDF catalogues into a searchable **89-design** web showroom with an instant in-browser **Range Try-On Studio** and an optional **Hugging Face AI Polish** backend.
 
+**Live Demo:** [kptraders-ai-tile-studio.vercel.app](https://kptraders-ai-tile-studio.vercel.app/)
+
 ## Architecture
 
 ```mermaid
-flowchart LR
-  PDF["Supplier PDFs\n(3 catalogues, 91 pages)"] --> MuPDF["prepare-catalogues.mjs\n(MuPDF WASM extraction)"]
-  MuPDF --> Gemini["analyze-tiles.mjs\n(Resumable Gemini Vision\n5-tile batches + fallback)"]
-  Gemini --> Crop["extract-clean-swatches.mjs &\nextract-clean-rooms.mjs\n(206 swatches + 44 room scenes)"]
-  Crop --> App["React 19 + Vite UI\n(Catalogue, 3D Inspector,\nBox Estimator, WhatsApp Enquiry)"]
-  App --> Canvas["RangeTileStudio.jsx\n(HTML5 Canvas, % range,\n4-corner perspective,\ngrayscale shadow map,\nfixture cutout mask)"]
-  Canvas --> Backend["server.mjs\n(Node.js proxy, path checks,\nmulti-Space HF failover)"]
-  Backend --> HF["Hugging Face Spaces\nQwen-Image-Edit\n(LoRAs-Fast -> 2511-Fast)"]
+flowchart TD
+  PDF["Supplier PDFs<br/>(3 catalogues, 91 pages)"] --> MuPDF["prepare-catalogues.mjs<br/>(MuPDF WASM extraction)"]
+  MuPDF --> Gemini["analyze-tiles.mjs<br/>(Resumable Gemini Vision, 5-tile batches + fallback)"]
+  Gemini --> Crop["extract-clean-swatches.mjs, split-sekol-sets.mjs,<br/>extract-clean-rooms.mjs<br/>(243 single swatches + 75 set and room previews)"]
+  Crop --> App["React 19 + Vite UI<br/>(Catalogue, 3D Inspector, Shortlist,<br/>Box Estimator, Dual WhatsApp Enquiry)"]
+  App --> Canvas["RangeTileStudio.jsx<br/>(HTML5 Canvas, Full Set Mode, 4-corner perspective,<br/>bevel grout, shadow map, fixture cutout mask)"]
+  Canvas --> Backend["server.mjs<br/>(Node.js proxy, path checks,<br/>multi-Space HF failover)"]
+  Backend --> HF["Hugging Face Spaces<br/>(linoyts 2511-Fast to prithivMLmods fallback)"]
 ```
 
 ## Key Engineering Highlights
@@ -81,8 +83,8 @@ node extract-clean-rooms.mjs
 
 ## Current Status & Known Limitations
 
-- **Work in progress:** This repo represents the current working milestone before public deployment.
-- **Placeholder contact details:** Update `SHOWROOM_INFO` in `odisha-tiles-web/src/App.jsx` (`whatsapp`, `phoneDisplay`, `address`, `timings`, `mapsUrl`) before going live.
+- **Live deployment:** Frontend is live on Vercel at [kptraders-ai-tile-studio.vercel.app](https://kptraders-ai-tile-studio.vercel.app/) with instant in-browser try-on, Full Set Wall Mode, 3D inspector, shortlist, box calculator, and dual WhatsApp enquiry.
+- **Showroom details:** Both real WhatsApp & call contacts are configured in `SHOWROOM_INFO.contacts` inside `odisha-tiles-web/src/App.jsx` (`address`, `timings`, and `mapsUrl` can be customized anytime).
 - **AI Polish quota:** Free Hugging Face ZeroGPU Spaces enforce daily per-account time limits; the in-browser **Range Try-On (Instant)** tab always works with zero limits.
 - **Custom model training:** `ai-dataset/train_tile_inpaint_colab.ipynb` is prepared for Google Colab (T4 GPU) and has **not** been fine-tuned locally due to the 4GB VRAM constraint on the dev machine. Note that the notebook trains an inpainting LoRA (wall + mask + text prompt), not an image-reference SKU copier.
 - **Gemini API image generation:** Not enabled because Gemini image generation requires paid billing (free tier is used only for vision tagging in `analyze-tiles.mjs`).
