@@ -104,6 +104,99 @@ function loadImage(src) {
   });
 }
 
+// Preserves 100% of the exact selected tile pattern/colors/stripes from baseCanvas,
+// transferring ONLY soft AI lighting shifts and bright glossy specular reflections
+// strictly inside the white mask region.
+function buildPixelLockedRelightUrl(baseCanvas, aiImg, maskCanvas, strengthPct = 65) {
+  const w = baseCanvas.width;
+  const h = baseCanvas.height;
+  const strength = Math.max(0, Math.min(1, strengthPct / 100));
+
+  const aiCanvas = document.createElement('canvas');
+  aiCanvas.width = w;
+  aiCanvas.height = h;
+  const aiCtx = aiCanvas.getContext('2d');
+  // Cover-fit AI image in case Space returned a slightly different aspect ratio
+  const srcRatio = aiImg.width / Math.max(1, aiImg.height);
+  const dstRatio = w / Math.max(1, h);
+  let sx = 0;
+  let sy = 0;
+  let sw = aiImg.width;
+  let sh = aiImg.height;
+  if (srcRatio > dstRatio) {
+    sw = aiImg.height * dstRatio;
+    sx = (aiImg.width - sw) / 2;
+  } else {
+    sh = aiImg.width / dstRatio;
+    sy = (aiImg.height - sh) / 2;
+  }
+  aiCtx.drawImage(aiImg, sx, sy, sw, sh, 0, 0, w, h);
+
+  // Build smoothed luminance canvas for natural soft room lighting (no texture bleeding!)
+  const blurCanvas = document.createElement('canvas');
+  blurCanvas.width = w;
+  blurCanvas.height = h;
+  const bCtx = blurCanvas.getContext('2d');
+  bCtx.filter = 'blur(12px)';
+  bCtx.drawImage(aiCanvas, 0, 0, w, h);
+  bCtx.filter = 'none';
+
+  const baseBlurCanvas = document.createElement('canvas');
+  baseBlurCanvas.width = w;
+  baseBlurCanvas.height = h;
+  const bbCtx = baseBlurCanvas.getContext('2d');
+  bbCtx.filter = 'blur(12px)';
+  bbCtx.drawImage(baseCanvas, 0, 0, w, h);
+  bbCtx.filter = 'none';
+
+  const baseCtx = baseCanvas.getContext('2d');
+  const baseImg = baseCtx.getImageData(0, 0, w, h);
+  const aiRaw = aiCtx.getImageData(0, 0, w, h).data;
+  const aiBlur = bCtx.getImageData(0, 0, w, h).data;
+  const baseBlur = bbCtx.getImageData(0, 0, w, h).data;
+  const maskRaw = maskCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+  const out = baseImg.data;
+
+  // Normalize global brightness shift inside the mask so dark AI drift never kills white stripes
+  let sumBase = 0;
+  let sumAi = 0;
+  let count = 0;
+  for (let i = 0; i < maskRaw.length; i += 16) {
+    if (maskRaw[i] > 128) {
+      sumBase += 0.299 * baseBlur[i] + 0.587 * baseBlur[i + 1] + 0.114 * baseBlur[i + 2];
+      sumAi += 0.299 * aiBlur[i] + 0.587 * aiBlur[i + 1] + 0.114 * aiBlur[i + 2];
+      count++;
+    }
+  }
+  const normGain = count > 0 && sumAi > 10 ? sumBase / sumAi : 1;
+
+  for (let i = 0; i < out.length; i += 4) {
+    if (maskRaw[i] < 128) continue;
+
+    // 1. Soft normalized room shading delta (clamped tightly so colors stay accurate)
+    const bLum = Math.max(12, 0.299 * baseBlur[i] + 0.587 * baseBlur[i + 1] + 0.114 * baseBlur[i + 2]);
+    const aLum = Math.max(12, (0.299 * aiBlur[i] + 0.587 * aiBlur[i + 1] + 0.114 * aiBlur[i + 2]) * normGain);
+    const shadeRatio = Math.max(0.82, Math.min(1.18, aLum / bLum));
+    const shadeFactor = 1 + (shadeRatio - 1) * strength * 0.8;
+
+    // 2. Crisp specular glossy highlights ONLY where AI added bright reflections (e.g. window glare)
+    const pBaseLum = 0.299 * out[i] + 0.587 * out[i + 1] + 0.114 * out[i + 2];
+    const pAiLum = 0.299 * aiRaw[i] + 0.587 * aiRaw[i + 1] + 0.114 * aiRaw[i + 2];
+    const specRaw = Math.max(0, pAiLum - pBaseLum - 32) / 223;
+    const specAdd = specRaw * strength * 95;
+
+    out[i] = Math.max(0, Math.min(255, Math.round(out[i] * shadeFactor + specAdd)));
+    out[i + 1] = Math.max(0, Math.min(255, Math.round(out[i + 1] * shadeFactor + specAdd)));
+    out[i + 2] = Math.max(0, Math.min(255, Math.round(out[i + 2] * shadeFactor + specAdd)));
+  }
+
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = w;
+  outCanvas.height = h;
+  outCanvas.getContext('2d').putImageData(baseImg, 0, 0);
+  return outCanvas.toDataURL('image/png');
+}
+
 function drawTexturedTriangle(ctx, img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2) {
   ctx.save();
   ctx.beginPath();
@@ -168,14 +261,22 @@ function buildTilePatternCanvas(tileImg, cols, rows, aspectRatio, groutPx, grout
   return canvas;
 }
 
-export default function RangeTileStudio({ tiles, selectedTileId, onSelectTileId }) {
+export default function RangeTileStudio({
+  tiles,
+  selectedTileId,
+  onSelectTileId,
+  selectedVariantUrl: controlledVariantUrl,
+  onSelectVariantUrl,
+}) {
   const cleanTiles = tiles.filter((t) => t.hasCleanSwatch);
   const activeTile =
     tiles.find((t) => t.id === selectedTileId) || cleanTiles[0] || tiles[0];
 
-  const [selectedVariantUrl, setSelectedVariantUrl] = useState('');
+  const [internalVariantUrl, setInternalVariantUrl] = useState('');
+  const selectedVariantUrl =
+    controlledVariantUrl !== undefined ? controlledVariantUrl : internalVariantUrl;
+  const setSelectedVariantUrl = onSelectVariantUrl || setInternalVariantUrl;
   const [showAllTiles, setShowAllTiles] = useState(false);
-  const [wallDataUrl, setWallDataUrl] = useState('');
   const [wallSourceName, setWallSourceName] = useState('sample-wall');
   const [wallSize, setWallSize] = useState({ width: 960, height: 640 });
 
@@ -206,7 +307,11 @@ export default function RangeTileStudio({ tiles, selectedTileId, onSelectTileId 
   // Hybrid AI polish state
   const [aiPolishing, setAiPolishing] = useState(false);
   const [aiPolishedUrl, setAiPolishedUrl] = useState('');
+  const [aiLockedUrl, setAiLockedUrl] = useState('');
+  const [aiViewMode, setAiViewMode] = useState('locked'); // 'locked' | 'raw'
+  const [relightStrength, setRelightStrength] = useState(65);
   const [aiPolishError, setAiPolishError] = useState('');
+  const polishCacheRef = useRef({ baseCanvas: null, maskCanvas: null, aiImg: null });
 
   const previewCanvasRef = useRef(null);
   const wallImgRef = useRef(null);
@@ -501,6 +606,7 @@ export default function RangeTileStudio({ tiles, selectedTileId, onSelectTileId 
     const file = e.target.files?.[0];
     if (!file) return;
     setAiPolishedUrl('');
+    setAiLockedUrl('');
     setAiPolishError('');
     setCutouts([]);
     setWallSourceName(file.name.replace(/\.[^.]+$/, '') || 'wall');
@@ -519,7 +625,6 @@ export default function RangeTileStudio({ tiles, selectedTileId, onSelectTileId 
       off.getContext('2d').drawImage(img, 0, 0, w, h);
       wallImgRef.current = off;
       shadowMapRef.current = createGrayscaleShadowCanvas(off);
-      setWallDataUrl(off.toDataURL('image/jpeg', 0.9));
       setWallSize({ width: w, height: h });
       setRenderVersion((v) => v + 1);
     };
@@ -575,15 +680,39 @@ export default function RangeTileStudio({ tiles, selectedTileId, onSelectTileId 
     downloadDataUrl(previewCanvasRef.current.toDataURL('image/jpeg', 0.92), `applied_${stamp}.jpg`);
   }
 
+  // Recompute pixel-locked preview smoothly when strength slider changes
+  useEffect(() => {
+    const { baseCanvas, maskCanvas, aiImg } = polishCacheRef.current;
+    if (!baseCanvas || !maskCanvas || !aiImg) return;
+    setAiLockedUrl(buildPixelLockedRelightUrl(baseCanvas, aiImg, maskCanvas, relightStrength));
+  }, [relightStrength]);
+
   async function handleAiPolish() {
-    if (!wallImgRef.current || !activeTile) return;
+    if (!wallImgRef.current || !previewCanvasRef.current || !activeTile) return;
+    if (showOriginal) {
+      setAiPolishError('Please uncheck "Original" first so AI Polish uses your fitted tile preview.');
+      return;
+    }
     setAiPolishing(true);
     setAiPolishError('');
     setAiPolishedUrl('');
+    setAiLockedUrl('');
 
     try {
-      const wallUrl = wallDataUrl || wallImgRef.current.toDataURL('image/jpeg', 0.9);
-      const maskUrl = buildMaskCanvas().toDataURL('image/png');
+      // Snapshot exact canvas-fitted preview + mask so pixel-locked relight always matches
+      const baseSnap = document.createElement('canvas');
+      baseSnap.width = previewCanvasRef.current.width;
+      baseSnap.height = previewCanvasRef.current.height;
+      baseSnap.getContext('2d').drawImage(previewCanvasRef.current, 0, 0);
+      const maskSnap = buildMaskCanvas();
+
+      // Match AI output aspect ratio (max 768px, multiples of 16) to avoid black sidebars
+      const scale = 768 / Math.max(baseSnap.width, baseSnap.height);
+      const targetWidth = Math.max(256, Math.round((baseSnap.width * scale) / 16) * 16);
+      const targetHeight = Math.max(256, Math.round((baseSnap.height * scale) / 16) * 16);
+
+      const compositedPreviewUrl = baseSnap.toDataURL('image/jpeg', 0.92);
+      const maskUrl = maskSnap.toDataURL('image/png');
       const coverageLabel =
         mode === 'perspective'
           ? 'ONLY the selected quadrilateral wall region'
@@ -593,22 +722,30 @@ export default function RangeTileStudio({ tiles, selectedTileId, onSelectTileId 
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          roomImageBase64: wallUrl.split(',')[1],
+          mode: 'relight',
+          roomImageBase64: compositedPreviewUrl.split(',')[1],
           roomMimeType: 'image/jpeg',
           maskImageBase64: maskUrl.split(',')[1],
           coverageLabel,
+          targetWidth,
+          targetHeight,
           tileImageUrl: effectiveSwatchUrl,
           tileName: activeTile.name,
           tileBrand: activeTile.brand,
           tileSize: activeTile.size,
           tileFinish: activeTile.finish,
           surfaceTarget: 'wall',
-          extraNotes: `Keep the unpainted upper wall and any switches/sockets completely sharp and unchanged. Apply tiles strictly in ${coverageLabel}.`,
+          extraNotes: `Strictly preserve the exact tile pattern, colors, and grout grid already placed in ${coverageLabel}. Keep the upper wall and any switches/sockets completely untouched.`,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || 'AI polish failed.');
+
+      const aiImg = await loadImage(data.imageDataUrl);
+      polishCacheRef.current = { baseCanvas: baseSnap, maskCanvas: maskSnap, aiImg };
       setAiPolishedUrl(data.imageDataUrl);
+      setAiLockedUrl(buildPixelLockedRelightUrl(baseSnap, aiImg, maskSnap, relightStrength));
+      setAiViewMode('locked');
     } catch (err) {
       setAiPolishError(
         err.message.includes('Failed to fetch')
@@ -1169,26 +1306,83 @@ export default function RangeTileStudio({ tiles, selectedTileId, onSelectTileId 
             padding: '1rem',
           }}
         >
-          <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#e6a07e', marginBottom: '0.6rem' }}>
-            AI POLISHED RESULT (HYBRID — QWEN-IMAGE-EDIT)
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
+            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#e6a07e' }}>
+              {aiViewMode === 'locked'
+                ? 'AI POLISHED RESULT · EXACT TILE (PIXEL-LOCKED)'
+                : 'AI POLISHED RESULT · RAW QWEN OUTPUT'}
+            </div>
+            {aiPolishedUrl && (
+              <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => setAiViewMode('locked')}
+                  style={{
+                    padding: '0.25rem 0.65rem',
+                    borderRadius: '999px',
+                    border: '1px solid #e6a07e',
+                    background: aiViewMode === 'locked' ? 'var(--accent)' : '#1c1917',
+                    color: '#fff',
+                    fontSize: '0.72rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Exact Tile (Locked)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAiViewMode('raw')}
+                  style={{
+                    padding: '0.25rem 0.65rem',
+                    borderRadius: '999px',
+                    border: '1px solid #555',
+                    background: aiViewMode === 'raw' ? 'var(--accent)' : '#1c1917',
+                    color: '#fff',
+                    fontSize: '0.72rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Raw AI Output
+                </button>
+              </div>
+            )}
           </div>
           {aiPolishing && <p style={{ color: '#d7cfc4', margin: 0 }}>Generating photorealistic finish strictly in your selected range...</p>}
           {aiPolishError && <p style={{ color: '#ffb4a8', margin: 0, fontSize: '0.86rem' }}>{aiPolishError}</p>}
           {aiPolishedUrl && (
             <div>
               <img
-                src={aiPolishedUrl}
+                src={aiViewMode === 'locked' && aiLockedUrl ? aiLockedUrl : aiPolishedUrl}
                 alt="AI polished wall preview"
-                style={{ width: '100%', maxHeight: '420px', objectFit: 'contain', borderRadius: '12px', background: '#171513' }}
+                style={{ width: '100%', maxHeight: '440px', objectFit: 'contain', borderRadius: '12px', background: '#171513' }}
               />
-              <div style={{ textAlign: 'right', marginTop: '0.5rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginTop: '0.6rem' }}>
+                {aiViewMode === 'locked' ? (
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.76rem', color: '#d7cfc4' }}>
+                    <span>AI Reflection / Shadow Strength: <strong>{relightStrength}%</strong></span>
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={relightStrength}
+                      onChange={(e) => setRelightStrength(Number(e.target.value))}
+                      style={{ width: '130px' }}
+                    />
+                  </label>
+                ) : (
+                  <span style={{ fontSize: '0.74rem', color: '#9c948b' }}>
+                    Raw 4-step Qwen output (may shift stripe colors).
+                  </span>
+                )}
                 <a
-                  href={aiPolishedUrl}
-                  download="kptraders-ai-polished.png"
+                  href={aiViewMode === 'locked' && aiLockedUrl ? aiLockedUrl : aiPolishedUrl}
+                  download={aiViewMode === 'locked' ? 'kptraders-exact-tile-ai.png' : 'kptraders-raw-ai.png'}
                   className="btn-primary"
                   style={{ textDecoration: 'none', padding: '0.45rem 0.9rem', fontSize: '0.8rem' }}
                 >
-                  Download AI Result
+                  Download {aiViewMode === 'locked' ? 'Exact AI Result' : 'Raw AI'}
                 </a>
               </div>
             </div>

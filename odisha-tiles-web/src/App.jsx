@@ -92,6 +92,7 @@ export default function App() {
   const [page, setPage] = useState(1);
 
   const [activeTile, setActiveTile] = useState(null);
+  const [activeSwatchUrl, setActiveSwatchUrl] = useState('');
   const [tiltX, setTiltX] = useState(10);
   const [tiltY, setTiltY] = useState(-14);
   const [viewMode3D, setViewMode3D] = useState('single');
@@ -103,6 +104,7 @@ export default function App() {
   const [studioTab, setStudioTab] = useState('range');
 
   const [roomTile, setRoomTile] = useState(defaultFloorTile);
+  const [roomSwatchUrl, setRoomSwatchUrl] = useState('');
   const [surfaceTarget, setSurfaceTarget] = useState('wall');
   const [uploadedRoom, setUploadedRoom] = useState(null);
   const [aiNotes, setAiNotes] = useState('');
@@ -191,15 +193,23 @@ export default function App() {
     setPage(1);
   }
 
-  function sendToVisualizer(tile) {
+  function isSquareTile(tile) {
+    if (!tile) return false;
+    return Boolean(tile.isSquareSwatch || /300\s*[×x]\s*300/i.test(tile.size || ''));
+  }
+
+  function sendToVisualizer(tile, specificSwatchUrl = '', targetTab = 'range') {
+    const resolvedSwatch =
+      specificSwatchUrl || tile.swatchUrl || tile.imageUrl || '';
     setRoomTile(tile);
+    setRoomSwatchUrl(resolvedSwatch);
     setAiResultUrl('');
     setAiError('');
     if (tile.category === 'kitchen') setSurfaceTarget('kitchen');
     else if (tile.category === 'elevation') setSurfaceTarget('elevation');
     else if (tile.category === 'floor' || tile.category === 'parking') setSurfaceTarget('floor');
     else setSurfaceTarget('wall');
-    setStudioTab('range');
+    setStudioTab(targetTab);
     setActiveTile(null);
     document.getElementById('visualizer')?.scrollIntoView({ behavior: 'smooth' });
   }
@@ -322,13 +332,18 @@ export default function App() {
     setAiResultUrl('');
 
     try {
+      const activeSingleSwatch =
+        roomSwatchUrl &&
+        roomTile?.swatches?.some((sw) => sw.url === roomSwatchUrl)
+          ? roomSwatchUrl
+          : roomTile?.swatchUrl || roomTile?.imageUrl;
       const res = await fetch('/api/generate-room', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           roomImageBase64: uploadedRoom.base64,
           roomMimeType: uploadedRoom.mimeType,
-          tileImageUrl: roomTile?.swatchUrl || roomTile?.imageUrl,
+          tileImageUrl: activeSingleSwatch,
           tileName: roomTile?.name,
           tileBrand: roomTile?.brand,
           tileSize: roomTile?.size,
@@ -419,38 +434,48 @@ export default function App() {
           position: 'sticky',
           top: 0,
           zIndex: 100,
-          background: 'rgba(247, 244, 238, 0.94)',
-          backdropFilter: 'blur(8px)',
+          background: 'rgba(247, 243, 236, 0.92)',
+          backdropFilter: 'blur(12px)',
           borderBottom: '1px solid var(--border)',
         }}
       >
         <div
           className="container"
           style={{
-            height: '64px',
+            height: '68px',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             gap: '1rem',
           }}
         >
-          <strong style={{ fontSize: '1.15rem', color: 'var(--accent)' }}>
-            {BUSINESS_NAME}
-            <span style={{ fontWeight: 500, fontSize: '0.82rem', color: 'var(--text-muted)', marginLeft: '0.45rem' }}>
-              Tiles & Marbles
+          <a href="#top" style={{ textDecoration: 'none', display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
+            <strong
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: '1.45rem',
+                fontWeight: 700,
+                color: 'var(--accent)',
+                letterSpacing: '-0.02em',
+              }}
+            >
+              {BUSINESS_NAME}
+            </strong>
+            <span className="nav-hide-sm" style={{ fontWeight: 600, fontSize: '0.74rem', color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+              Tiles &amp; Marbles
             </span>
-          </strong>
-          <div style={{ display: 'flex', gap: '1.1rem', alignItems: 'center', fontSize: '0.9rem', fontWeight: 600 }}>
-            <a href="#catalogue" style={{ textDecoration: 'none', color: 'var(--text-main)' }}>
+          </a>
+          <div style={{ display: 'flex', gap: '1.3rem', alignItems: 'center' }}>
+            <a href="#catalogue" className="nav-link nav-hide-sm">
               Collections
             </a>
-            <a href="#visualizer" style={{ textDecoration: 'none', color: 'var(--text-main)' }}>
-              Build a Room AI
+            <a href="#visualizer" className="nav-link">
+              AI Studio
             </a>
             <a
               href="#quote"
               className="btn-primary"
-              style={{ textDecoration: 'none', padding: '0.45rem 0.95rem', fontSize: '0.84rem' }}
+              style={{ textDecoration: 'none', padding: '0.5rem 1.05rem', fontSize: '0.82rem', borderRadius: '999px' }}
             >
               Enquire Now
             </a>
@@ -459,41 +484,101 @@ export default function App() {
       </nav>
 
       {/* ---------------- BUSINESS INTRO & VISION HERO ---------------- */}
-      <header
-        style={{
-          padding: '3.5rem 0',
-          background: 'linear-gradient(135deg, #efe9df 0%, #f8f5ef 100%)',
-          borderBottom: '1px solid var(--border)',
-        }}
-      >
-        <div className="container">
-          <p style={{ color: 'var(--accent)', fontWeight: 700, fontSize: '0.84rem', letterSpacing: '0.09em' }}>
-            {BUSINESS_NAME.toUpperCase()} · ODISHA · PROP. {OWNER_NAME.toUpperCase()}
-          </p>
-          <h1 style={{ fontSize: 'clamp(2rem, 4vw, 3.15rem)', margin: '0.3rem 0 0.85rem' }}>
-            Quality Tiles & Natural Marble for Every Home Across Odisha
-          </h1>
-          <p style={{ maxWidth: '650px', color: 'var(--text-muted)', marginBottom: '1.4rem' }}>
-            Explore curated collections from LEXO+ (Kothari), Shreeji Artica, and SEKOL Ceramics. Upload your walls, floor, and ceiling in our Build a Room Studio to preview every surface individually and see the whole room renovated with AI!
-          </p>
-          <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
-            <a href="#visualizer" className="btn-primary" style={{ textDecoration: 'none' }}>
-              Build Your Room with AI
-            </a>
-            <a
-              href="#catalogue"
-              style={{
-                textDecoration: 'none',
-                padding: '0.72rem 1.25rem',
-                borderRadius: '10px',
-                border: '1px solid var(--border)',
-                background: '#fff',
-                color: 'var(--text-main)',
-                fontWeight: 600,
-              }}
-            >
-              Browse {TILES.length} Tile Designs
-            </a>
+      <header id="top" className="hero-section">
+        <div className="container hero-grid">
+          <div>
+            <p className="hero-eyebrow">
+              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent)', display: 'inline-block' }} />
+              Odisha Showroom · Prop. {OWNER_NAME}
+            </p>
+            <h1 className="hero-title">
+              Curated Tiles &amp; <em>Natural Marble</em> for Every Room.
+            </h1>
+            <p className="hero-subtitle">
+              Discover complete wall sets and floor collections from <strong>LEXO+ (Kothari)</strong>, <strong>Shreeji Artica</strong>, and <strong>SEKOL Ceramics</strong>. Inspect every single tile in 3D and preview it on your own wall before you buy.
+            </p>
+            <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <a href="#visualizer" className="btn-primary" style={{ textDecoration: 'none' }}>
+                Try Room Visualizer →
+              </a>
+              <a href="#catalogue" className="btn-secondary">
+                Explore {TILES.length} Designs
+              </a>
+            </div>
+
+            <div className="hero-stats">
+              <div>
+                <div className="hero-stat-num">{TILES.length}</div>
+                <div className="hero-stat-label">Curated Room Sets</div>
+              </div>
+              <div>
+                <div className="hero-stat-num">
+                  {TILES.reduce((sum, t) => sum + (t.swatches?.length || 1), 0)}
+                </div>
+                <div className="hero-stat-label">Clean Single Tiles</div>
+              </div>
+              <div>
+                <div className="hero-stat-num">{brandOptions.length - 1}</div>
+                <div className="hero-stat-label">Partner Brands</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="hero-collage">
+            {(() => {
+              const heroMain = TILES.find((t) => t.id === 'kothari-p02') || TILES[0];
+              const heroTop = TILES.find((t) => t.id === 'kothari-p06') || TILES[1] || TILES[0];
+              const heroBottom = TILES.find((t) => t.id === 'kothari-p24') || TILES[2] || TILES[0];
+              const openHeroTile = (tile) => {
+                setTiltX(tile.isSquareSwatch ? 16 : 8);
+                setTiltY(tile.isSquareSwatch ? -18 : -12);
+                setViewMode3D('single');
+                setActiveSwatchUrl('');
+                setActiveTile(tile);
+              };
+              return (
+                <>
+                  <button
+                    type="button"
+                    className="hero-photo-card hero-photo-main"
+                    onClick={() => openHeroTile(heroMain)}
+                    title={`Inspect ${heroMain.name}`}
+                  >
+                    <img src={heroMain.imageUrl} alt={heroMain.name} />
+                    <span className="hero-photo-caption">Bathroom Concept · {heroMain.swatches?.length || 1} Tiles</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="hero-photo-card"
+                    onClick={() => openHeroTile(heroTop)}
+                    title={`Inspect ${heroTop.name}`}
+                  >
+                    <img src={heroTop.imageUrl} alt={heroTop.name} />
+                    <span className="hero-photo-caption">Blue Geo Series</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="hero-photo-card"
+                    onClick={() => openHeroTile(heroBottom)}
+                    title={`Inspect ${heroBottom.name}`}
+                  >
+                    <img src={heroBottom.imageUrl} alt={heroBottom.name} />
+                    <span className="hero-photo-caption">Modern Kitchen</span>
+                  </button>
+                  <a href="#visualizer" className="hero-floating-swatch">
+                    <img
+                      src="/tiles/swatches/kothari-p10-d.jpg"
+                      alt="Single tile swatch preview"
+                      style={{ width: '44px', height: '44px', borderRadius: '10px', objectFit: 'cover', display: 'block' }}
+                    />
+                    <div style={{ lineHeight: 1.25 }}>
+                      <div style={{ fontSize: '0.78rem', fontWeight: 700 }}>3D + AI Try-On</div>
+                      <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Pick any single tile</div>
+                    </div>
+                  </a>
+                </>
+              );
+            })()}
           </div>
         </div>
       </header>
@@ -568,6 +653,7 @@ export default function App() {
                     setTiltX(tile.isSquareSwatch ? 16 : 8);
                     setTiltY(tile.isSquareSwatch ? -18 : -12);
                     setViewMode3D(tile.isSquareSwatch ? 'grid' : 'single');
+                    setActiveSwatchUrl('');
                     setActiveTile(tile);
                   }}
                 >
@@ -587,7 +673,11 @@ export default function App() {
                       }}
                     />
                     <div className="gloss-sheen" />
-                    <span className="tile-3d-badge">{tile.isSquareSwatch ? '3D View' : 'Inspect'}</span>
+                    <span className="tile-3d-badge">
+                      {tile.swatches && tile.swatches.length > 1
+                        ? `${tile.swatches.length} Tiles · 3D`
+                        : '3D View'}
+                    </span>
                   </div>
 
                   <div style={{ padding: '0.95rem' }}>
@@ -695,8 +785,13 @@ export default function App() {
               selectedTileId={roomTile?.id}
               onSelectTileId={(id) => {
                 const found = TILES.find((t) => t.id === id);
-                if (found) setRoomTile(found);
+                if (found) {
+                  setRoomTile(found);
+                  setRoomSwatchUrl('');
+                }
               }}
+              selectedVariantUrl={roomSwatchUrl}
+              onSelectVariantUrl={setRoomSwatchUrl}
             />
           )}
 
@@ -957,6 +1052,7 @@ export default function App() {
                     value={roomTile?.id || ''}
                     onChange={(e) => {
                       setRoomTile(TILES.find((t) => t.id === e.target.value) || TILES[0]);
+                      setRoomSwatchUrl('');
                       setAiResultUrl('');
                     }}
                     style={{ padding: '0.55rem 0.75rem', borderRadius: '8px', background: '#fff', color: '#1f1d1b' }}
@@ -999,8 +1095,53 @@ export default function App() {
                 placeholder="Optional note (e.g. 'Place floral highlighter row in center', 'Keep switches visible')"
                 value={aiNotes}
                 onChange={(e) => setAiNotes(e.target.value)}
-                style={{ width: '100%', padding: '0.62rem 0.9rem', borderRadius: '10px', border: '1px solid #3c3631', background: '#272320', color: '#fff', marginBottom: '1rem' }}
+                style={{ width: '100%', padding: '0.62rem 0.9rem', borderRadius: '10px', border: '1px solid #3c3631', background: '#272320', color: '#fff', marginBottom: '0.9rem' }}
               />
+
+              {roomTile?.swatches && roomTile.swatches.length > 1 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem', marginBottom: '1rem' }}>
+                  <span style={{ fontSize: '0.76rem', color: '#cfc8be', fontWeight: 600 }}>
+                    Single tile from set:
+                  </span>
+                  {roomTile.swatches.map((sw) => {
+                    const effectiveUrl =
+                      roomSwatchUrl && roomTile.swatches.some((item) => item.url === roomSwatchUrl)
+                        ? roomSwatchUrl
+                        : roomTile.swatchUrl;
+                    const active = effectiveUrl === sw.url;
+                    return (
+                      <button
+                        key={sw.url}
+                        type="button"
+                        onClick={() => {
+                          setRoomSwatchUrl(sw.url);
+                          setAiResultUrl('');
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          padding: '0.25rem 0.65rem 0.25rem 0.28rem',
+                          borderRadius: '999px',
+                          border: active ? '1.5px solid #e6a07e' : '1px solid #4f4740',
+                          background: active ? '#a64b2a' : '#272320',
+                          color: '#fff',
+                          fontSize: '0.74rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <img
+                          src={sw.url}
+                          alt={sw.label}
+                          style={{ width: '22px', height: '22px', objectFit: 'cover', borderRadius: '50%' }}
+                        />
+                        {sw.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               {aiError && (
                 <div style={{ background: '#4a1f18', border: '1px solid #8f3c2e', color: '#ffd8d0', padding: '0.85rem 1rem', borderRadius: '10px', marginBottom: '1rem', fontSize: '0.88rem' }}>
@@ -1138,146 +1279,239 @@ export default function App() {
         </div>
       </footer>
 
-      {/* ---------------- 3D TILE & CONCEPT INSPECTOR POPUP ---------------- */}
-      {activeTile && (
-        <div
-          onClick={() => setActiveTile(null)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.68)', display: 'grid', placeItems: 'center', padding: '1rem', zIndex: 999 }}
-        >
+      {/* ---------------- 3D SET & SINGLE-TILE INSPECTOR POPUP ---------------- */}
+      {activeTile && (() => {
+        const swatches = activeTile.swatches && activeTile.swatches.length > 0
+          ? activeTile.swatches
+          : [{ label: 'Single Tile', url: activeTile.swatchUrl || activeTile.imageUrl }];
+        const isShowingSingle = Boolean(activeSwatchUrl);
+        const selectedSwatchObj = swatches.find((sw) => sw.url === activeSwatchUrl) || swatches[0];
+        const previewUrl = isShowingSingle ? activeSwatchUrl : activeTile.imageUrl;
+        const squareTile = isSquareTile(activeTile);
+        const canGrid = isShowingSingle;
+
+        return (
           <div
-            onClick={(e) => e.stopPropagation()}
-            style={{ background: '#fff', borderRadius: '18px', padding: '1.5rem', width: 'min(840px, 100%)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}
+            onClick={() => setActiveTile(null)}
+            style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.72)', display: 'grid', placeItems: 'center', padding: '1rem', zIndex: 999, overflowY: 'auto' }}
           >
-            <div style={{ background: '#1c1917', borderRadius: '14px', padding: '1.1rem', color: '#fff' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-                <span style={{ fontSize: '0.74rem', color: '#d7b89c', fontWeight: 700 }}>DRAG TO ROTATE IN 3D</span>
-                <div style={{ display: 'flex', gap: '0.35rem' }}>
-                  <button
-                    onClick={() => setViewMode3D('single')}
-                    style={{ padding: '0.25rem 0.65rem', borderRadius: '6px', border: '1px solid #444', background: viewMode3D === 'single' ? 'var(--accent)' : '#2c2825', color: '#fff', fontSize: '0.75rem', cursor: 'pointer' }}
-                  >
-                    {activeTile.isSquareSwatch ? '1 Tile' : 'Concept View'}
-                  </button>
-                  {activeTile.isSquareSwatch && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{ background: '#fff', borderRadius: '18px', padding: '1.4rem', width: 'min(920px, 100%)', maxHeight: '92vh', overflowY: 'auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.35rem' }}
+            >
+              {/* Left: 3D Rotatable Stage */}
+              <div style={{ background: '#1c1917', borderRadius: '14px', padding: '1.05rem', color: '#fff', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.73rem', color: '#d7b89c', fontWeight: 700 }}>
+                    {isShowingSingle
+                      ? `3D SINGLE TILE · ${selectedSwatchObj.label.toUpperCase()}`
+                      : 'FULL SET / WALL PREVIEW · DRAG TO ROTATE'}
+                  </span>
+                  <div style={{ display: 'flex', gap: '0.35rem' }}>
                     <button
-                      onClick={() => setViewMode3D('grid')}
-                      style={{ padding: '0.25rem 0.65rem', borderRadius: '6px', border: '1px solid #444', background: viewMode3D === 'grid' ? 'var(--accent)' : '#2c2825', color: '#fff', fontSize: '0.75rem', cursor: 'pointer' }}
+                      onClick={() => setViewMode3D('single')}
+                      style={{ padding: '0.25rem 0.65rem', borderRadius: '6px', border: '1px solid #444', background: viewMode3D === 'single' || !canGrid ? 'var(--accent)' : '#2c2825', color: '#fff', fontSize: '0.74rem', cursor: 'pointer' }}
                     >
-                      3×3 Laid
+                      {isShowingSingle ? '1 Tile' : 'Set View'}
                     </button>
-                  )}
-                </div>
-              </div>
-
-              <div
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerLeave={handlePointerUp}
-                style={{ height: '265px', display: 'grid', placeItems: 'center', perspective: '950px', cursor: dragging ? 'grabbing' : 'grab', userSelect: 'none', touchAction: 'none' }}
-              >
-                <div
-                  style={{
-                    width: activeTile.isSquareSwatch ? '190px' : '220px',
-                    height: activeTile.isSquareSwatch ? '190px' : '245px',
-                    borderRadius: '8px',
-                    overflow: 'hidden',
-                    position: 'relative',
-                    backgroundColor: activeTile.isSquareSwatch ? groutColor : '#2a2623',
-                    padding: viewMode3D === 'grid' && activeTile.isSquareSwatch ? '3px' : '0px',
-                    display: 'grid',
-                    gridTemplateColumns: viewMode3D === 'grid' && activeTile.isSquareSwatch ? 'repeat(3, 1fr)' : '1fr',
-                    gap: viewMode3D === 'grid' && activeTile.isSquareSwatch ? '3px' : '0px',
-                    transform: `rotateX(${tiltX}deg) rotateY(${tiltY}deg)`,
-                    transition: dragging ? 'none' : 'transform 0.12s ease-out',
-                    boxShadow: '0 22px 42px rgba(0,0,0,0.6), 4px 6px 0px #8b8278',
-                  }}
-                >
-                  {(viewMode3D === 'grid' && activeTile.isSquareSwatch ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [1]).map((cell) => (
-                    <div
-                      key={cell}
-                      style={{
-                        backgroundImage: `url("${activeTile.isSquareSwatch ? activeTile.swatchUrl || activeTile.imageUrl : activeTile.imageUrl}")`,
-                        backgroundSize: activeTile.isSquareSwatch ? 'cover' : 'contain',
-                        backgroundRepeat: 'no-repeat',
-                        backgroundPosition: 'center',
-                        borderRadius: viewMode3D === 'grid' ? '2px' : '6px',
-                      }}
-                    />
-                  ))}
-                  <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(${115 + tiltY}deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 55%)`, pointerEvents: 'none' }} />
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gap: '0.35rem', fontSize: '0.78rem', marginTop: '0.4rem' }}>
-                <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem' }}>
-                  <span>Tilt:</span>
-                  <input type="range" min="-45" max="50" value={tiltX} onChange={(e) => setTiltX(Number(e.target.value))} style={{ flex: 1 }} />
-                </label>
-                <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem' }}>
-                  <span>Rotate:</span>
-                  <input type="range" min="-55" max="55" value={tiltY} onChange={(e) => setTiltY(Number(e.target.value))} style={{ flex: 1 }} />
-                </label>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.6rem' }}>
-                {activeTile.isSquareSwatch ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem' }}>
-                    <span>Grout:</span>
-                    {['#f3ede2', '#b8b2a8', '#33302c'].map((c) => (
+                    {canGrid && (
                       <button
-                        key={c}
-                        onClick={() => setGroutColor(c)}
-                        style={{ width: '18px', height: '18px', borderRadius: '50%', background: c, border: groutColor === c ? '2px solid #fff' : '1px solid #666', cursor: 'pointer' }}
+                        onClick={() => setViewMode3D('grid')}
+                        style={{ padding: '0.25rem 0.65rem', borderRadius: '6px', border: '1px solid #444', background: viewMode3D === 'grid' ? 'var(--accent)' : '#2c2825', color: '#fff', fontSize: '0.74rem', cursor: 'pointer' }}
+                      >
+                        3×3 Laid
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerLeave={handlePointerUp}
+                  style={{ height: '275px', display: 'grid', placeItems: 'center', perspective: '950px', cursor: dragging ? 'grabbing' : 'grab', userSelect: 'none', touchAction: 'none' }}
+                >
+                  <div
+                    style={{
+                      width: squareTile || !isShowingSingle ? '220px' : '255px',
+                      height: squareTile ? '220px' : isShowingSingle ? '170px' : '225px',
+                      borderRadius: '8px',
+                      overflow: 'hidden',
+                      position: 'relative',
+                      backgroundColor: viewMode3D === 'grid' && canGrid ? groutColor : '#2a2623',
+                      padding: viewMode3D === 'grid' && canGrid ? '3px' : '0px',
+                      display: 'grid',
+                      gridTemplateColumns: viewMode3D === 'grid' && canGrid ? 'repeat(3, 1fr)' : '1fr',
+                      gap: viewMode3D === 'grid' && canGrid ? '3px' : '0px',
+                      transform: `rotateX(${tiltX}deg) rotateY(${tiltY}deg)`,
+                      transition: dragging ? 'none' : 'transform 0.12s ease-out',
+                      boxShadow: '0 22px 42px rgba(0,0,0,0.6), 4px 6px 0px #8b8278',
+                    }}
+                  >
+                    {(viewMode3D === 'grid' && canGrid ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [1]).map((cell) => (
+                      <div
+                        key={cell}
+                        style={{
+                          backgroundImage: `url("${previewUrl}")`,
+                          backgroundSize: 'cover',
+                          backgroundRepeat: 'no-repeat',
+                          backgroundPosition: 'center',
+                          borderRadius: viewMode3D === 'grid' && canGrid ? '2px' : '6px',
+                        }}
                       />
                     ))}
+                    <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(${115 + tiltY}deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 55%)`, pointerEvents: 'none' }} />
                   </div>
-                ) : (
-                  <span style={{ fontSize: '0.72rem', color: '#cfc8be' }}>Complete room concept preview</span>
-                )}
-                <button
-                  onClick={() => {
-                    setTiltX(activeTile.isSquareSwatch ? 16 : 8);
-                    setTiltY(activeTile.isSquareSwatch ? -18 : -12);
-                  }}
-                  style={{ background: 'transparent', border: 'none', color: '#d7b89c', fontSize: '0.75rem', cursor: 'pointer' }}
-                >
-                  Reset Angle
-                </button>
-              </div>
-            </div>
+                </div>
 
-            <div>
-              <small style={{ color: 'var(--accent)', fontWeight: 700 }}>{activeTile.brand}</small>
-              <h2 style={{ margin: '0.25rem 0 0.75rem' }}>{activeTile.name}</h2>
-              <p><strong>Size:</strong> {activeTile.size}</p>
-              <p><strong>Finish:</strong> {activeTile.finish}</p>
-              <p><strong>Thickness:</strong> {activeTile.thickness}</p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginTop: '1.1rem' }}>
-                <button className="btn-primary" onClick={() => sendToVisualizer(activeTile)}>
-                  Try in AI Visualizer
-                </button>
-                <button
-                  onClick={() => {
-                    setQuoteTile(activeTile);
-                    setActiveTile(null);
-                    document.getElementById('quote')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  style={{ padding: '0.65rem 1rem', borderRadius: '10px', border: '1px solid var(--border)', background: '#fff', cursor: 'pointer' }}
-                >
-                  Estimate Boxes & Enquire
-                </button>
-                <button
-                  onClick={() => setActiveTile(null)}
-                  style={{ padding: '0.65rem 1rem', borderRadius: '10px', border: '1px solid var(--border)', background: '#fff', cursor: 'pointer' }}
-                >
-                  Close
-                </button>
+                <div style={{ display: 'grid', gap: '0.32rem', fontSize: '0.78rem' }}>
+                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem' }}>
+                    <span>Tilt:</span>
+                    <input type="range" min="-45" max="50" value={tiltX} onChange={(e) => setTiltX(Number(e.target.value))} style={{ flex: 1 }} />
+                  </label>
+                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem' }}>
+                    <span>Rotate:</span>
+                    <input type="range" min="-55" max="55" value={tiltY} onChange={(e) => setTiltY(Number(e.target.value))} style={{ flex: 1 }} />
+                  </label>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  {canGrid ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem' }}>
+                      <span>Grout:</span>
+                      {['#f3ede2', '#b8b2a8', '#33302c'].map((c) => (
+                        <button
+                          key={c}
+                          onClick={() => setGroutColor(c)}
+                          style={{ width: '18px', height: '18px', borderRadius: '50%', background: c, border: groutColor === c ? '2px solid #fff' : '1px solid #666', cursor: 'pointer' }}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <span style={{ fontSize: '0.72rem', color: '#cfc8be' }}>Pick a single tile on the right for 3×3 &amp; AI</span>
+                  )}
+                  <button
+                    onClick={() => {
+                      setTiltX(squareTile ? 16 : 10);
+                      setTiltY(squareTile ? -18 : -14);
+                    }}
+                    style={{ background: 'transparent', border: 'none', color: '#d7b89c', fontSize: '0.75rem', cursor: 'pointer' }}
+                  >
+                    Reset Angle
+                  </button>
+                </div>
+              </div>
+
+              {/* Right: Set Details + Individual Single Tiles Grid + AI Actions */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+                <div>
+                  <small style={{ color: 'var(--accent)', fontWeight: 700 }}>{activeTile.brand}</small>
+                  <h2 style={{ margin: '0.18rem 0 0.45rem', fontSize: '1.35rem' }}>{activeTile.name}</h2>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1rem', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                    <span><strong>Size:</strong> {activeTile.size}</span>
+                    <span><strong>Finish:</strong> {activeTile.finish}</span>
+                    <span><strong>Thickness:</strong> {activeTile.thickness}</span>
+                  </div>
+                </div>
+
+                {/* Single Tiles Inside This Set */}
+                <div style={{ borderTop: '1px solid var(--border)', paddingTop: '0.75rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                    <strong style={{ fontSize: '0.86rem' }}>
+                      {swatches.length > 1
+                        ? `Individual Tiles in This Set (${swatches.length})`
+                        : 'Single Tile Preview'}
+                    </strong>
+                    {isShowingSingle && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveSwatchUrl('');
+                          setViewMode3D('single');
+                        }}
+                        style={{ background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: '0.76rem', fontWeight: 700, cursor: 'pointer' }}
+                      >
+                        ← Back to Full Set
+                      </button>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '0.55rem', maxHeight: '220px', overflowY: 'auto', paddingRight: '0.15rem' }}>
+                    {swatches.map((sw) => {
+                      const selected = activeSwatchUrl === sw.url;
+                      return (
+                        <button
+                          key={sw.url}
+                          type="button"
+                          onClick={() => {
+                            setActiveSwatchUrl(sw.url);
+                            setViewMode3D('single');
+                            setTiltX(squareTile ? 14 : 10);
+                            setTiltY(-14);
+                          }}
+                          style={{
+                            padding: 0,
+                            border: selected ? '2px solid var(--accent)' : '1px solid var(--border)',
+                            borderRadius: '10px',
+                            overflow: 'hidden',
+                            background: selected ? '#faf2ec' : '#fff',
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            boxShadow: selected ? '0 4px 12px rgba(166,75,42,0.18)' : 'none',
+                          }}
+                        >
+                          <img
+                            src={sw.url}
+                            alt={sw.label}
+                            style={{ width: '100%', aspectRatio: squareTile ? '1 / 1' : '3 / 2', objectFit: 'cover', display: 'block' }}
+                          />
+                          <div style={{ padding: '0.32rem 0.42rem', fontSize: '0.72rem', fontWeight: 700, color: selected ? 'var(--accent)' : 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {sw.label}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Actions for Selected Single Tile */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginTop: 'auto', paddingTop: '0.5rem' }}>
+                  <button
+                    className="btn-primary"
+                    onClick={() => sendToVisualizer(activeTile, selectedSwatchObj.url, 'range')}
+                    style={{ fontSize: '0.84rem' }}
+                  >
+                    {isShowingSingle ? `Try "${selectedSwatchObj.label}" (Instant)` : 'Try Single Tile (Instant)'}
+                  </button>
+                  <button
+                    onClick={() => sendToVisualizer(activeTile, selectedSwatchObj.url, 'single')}
+                    style={{ padding: '0.62rem 0.95rem', borderRadius: '10px', border: '1px solid var(--accent)', background: '#fff7f2', color: 'var(--accent)', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }}
+                  >
+                    AI Generate Room
+                  </button>
+                  <button
+                    onClick={() => {
+                      setQuoteTile(activeTile);
+                      setActiveTile(null);
+                      document.getElementById('quote')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    style={{ padding: '0.62rem 0.95rem', borderRadius: '10px', border: '1px solid var(--border)', background: '#fff', fontSize: '0.82rem', cursor: 'pointer' }}
+                  >
+                    Estimate Boxes
+                  </button>
+                  <button
+                    onClick={() => setActiveTile(null)}
+                    style={{ padding: '0.62rem 0.95rem', borderRadius: '10px', border: '1px solid var(--border)', background: '#fff', fontSize: '0.82rem', cursor: 'pointer' }}
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

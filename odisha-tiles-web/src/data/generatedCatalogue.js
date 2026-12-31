@@ -93,7 +93,7 @@ export const PDF_TILES = [
     "id": "kothari-p05",
     "category": "kitchen",
     "brand": "LEXO+ (Kothari)",
-    "name": "Cocktail and Fruits 3204",
+    "name": "Cocktail and Fruits 3204 HL3",
     "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
@@ -120,7 +120,7 @@ export const PDF_TILES = [
     "id": "kothari-p06",
     "category": "bathroom",
     "brand": "LEXO+ (Kothari)",
-    "name": "3204 Geometric Blue Glossy Wall Tile",
+    "name": "Geometric Blue Wall Tile 3204 HL2",
     "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
@@ -554,7 +554,7 @@ export const PDF_TILES = [
     "id": "kothari-p20",
     "category": "bathroom",
     "brand": "LEXO+ (Kothari)",
-    "name": "Blue Floral Dot Motif Tile 4067",
+    "name": "Blue Floral Dot Motif 4067 HL3",
     "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
@@ -581,7 +581,7 @@ export const PDF_TILES = [
     "id": "kothari-p21",
     "category": "temple",
     "brand": "LEXO+ (Kothari)",
-    "name": "Religious Blue Hanging Bell Tile 4067",
+    "name": "Religious Blue Hanging Bell 4067 HL4-HL5",
     "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
@@ -608,7 +608,7 @@ export const PDF_TILES = [
     "id": "kothari-p22",
     "category": "kitchen",
     "brand": "LEXO+ (Kothari)",
-    "name": "Kitchen Teapot Fruit Wall Tile 4031",
+    "name": "Kitchen Teapot Fruit Tile 4031 HL1-HL4",
     "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
@@ -639,7 +639,7 @@ export const PDF_TILES = [
     "id": "kothari-p23",
     "category": "wall",
     "brand": "LEXO+ (Kothari)",
-    "name": "Blue Geo Decorative Wall Tile 4031",
+    "name": "Blue Geo Decorative Tile 4031 HL5",
     "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
@@ -670,7 +670,7 @@ export const PDF_TILES = [
     "id": "kothari-p24",
     "category": "kitchen",
     "brand": "LEXO+ (Kothari)",
-    "name": "Kitchen Crockery Decor Wall Tile 3370",
+    "name": "Kitchen Crockery Decor 3370 HL2-HL3",
     "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
@@ -697,7 +697,7 @@ export const PDF_TILES = [
     "id": "kothari-p25",
     "category": "temple",
     "brand": "LEXO+ (Kothari)",
-    "name": "Pooja Om Swastik Wall Tile 3370",
+    "name": "Pooja Om Swastik Tile 3370 HL7-HL10",
     "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
@@ -813,7 +813,7 @@ export const PDF_TILES = [
     "id": "kothari-p29",
     "category": "temple",
     "brand": "LEXO+ (Kothari)",
-    "name": "Traditional Diya Pooja Concept 21133",
+    "name": "Traditional Diya Pooja 21133 HL6-HL8",
     "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
@@ -844,7 +844,7 @@ export const PDF_TILES = [
     "id": "kothari-p30",
     "category": "kitchen",
     "brand": "LEXO+ (Kothari)",
-    "name": "Modern Dining Kitchen Decor 21133",
+    "name": "Modern Dining Kitchen 21133 HL1-HL4",
     "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
@@ -1535,16 +1535,16 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Classic Blue Ornate Pattern 630-HL1",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 300 mm (12×12 in)",
     "finish": "Natural Matte",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p02.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p02.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p02-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p02-t1.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p02.jpg"
+        "label": "Single Tile",
+        "url": "/tiles/swatches/sekol-p02-t1.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1554,16 +1554,16 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Multicolor Geometric Lattice Decor 654-HL1",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 300 mm (12×12 in)",
     "finish": "Natural Matte",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p03.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p03.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p03-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p03-t1.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p03.jpg"
+        "label": "Single Tile",
+        "url": "/tiles/swatches/sekol-p03-t1.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1573,16 +1573,16 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Classic Royal Motif Pattern 659-FL",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 300 mm (12×12 in)",
     "finish": "Natural Matte",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p04.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p04.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p04-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p04-t1.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p04.jpg"
+        "label": "Single Tile",
+        "url": "/tiles/swatches/sekol-p04-t1.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1592,16 +1592,16 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Butterfly Geometric Art Decor 6679-HL1",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p05.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p05.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p05-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p05-t1.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p05.jpg"
+        "label": "Single Tile",
+        "url": "/tiles/swatches/sekol-p05-t1.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1611,16 +1611,16 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Colorful Leaf Pattern Decor 7017-HL1",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p06.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p06.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p06-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p06-t1.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p06.jpg"
+        "label": "Single Tile",
+        "url": "/tiles/swatches/sekol-p06-t1.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1630,16 +1630,24 @@ export const PDF_TILES = [
     "category": "temple",
     "brand": "SEKOL Ceramics",
     "name": "Pooja Room Temple Bell 10069",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p07.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p07.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p07-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p07-hl5.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p07.jpg"
+        "label": "Light (10069-LT)",
+        "url": "/tiles/swatches/sekol-p07-lt.jpg"
+      },
+      {
+        "label": "Highlighter Bells (10069-HL5)",
+        "url": "/tiles/swatches/sekol-p07-hl5.jpg"
+      },
+      {
+        "label": "Highlighter Kalash (10069-HL6)",
+        "url": "/tiles/swatches/sekol-p07-hl6.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1649,16 +1657,24 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Exclusive Brown Terrazzo 10333",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p08.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p08.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p08-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p08-hl.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p08.jpg"
+        "label": "Light (LT)",
+        "url": "/tiles/swatches/sekol-p08-lt.jpg"
+      },
+      {
+        "label": "Highlighter (HL1)",
+        "url": "/tiles/swatches/sekol-p08-hl.jpg"
+      },
+      {
+        "label": "Dark (DK)",
+        "url": "/tiles/swatches/sekol-p08-dk.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1668,16 +1684,24 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Exclusive Black Marble 10334",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p09.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p09.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p09-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p09-hl.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p09.jpg"
+        "label": "Light (LT)",
+        "url": "/tiles/swatches/sekol-p09-lt.jpg"
+      },
+      {
+        "label": "Highlighter (HL1)",
+        "url": "/tiles/swatches/sekol-p09-hl.jpg"
+      },
+      {
+        "label": "Dark (DK)",
+        "url": "/tiles/swatches/sekol-p09-dk.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1687,16 +1711,24 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Exclusive Blue Floral Wave 10379",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p10.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p10.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p10-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p10-hl.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p10.jpg"
+        "label": "Light (LT)",
+        "url": "/tiles/swatches/sekol-p10-lt.jpg"
+      },
+      {
+        "label": "Highlighter (HL1)",
+        "url": "/tiles/swatches/sekol-p10-hl.jpg"
+      },
+      {
+        "label": "Dark (DK)",
+        "url": "/tiles/swatches/sekol-p10-dk.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1706,16 +1738,16 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Exclusive Soft Striped White 10419-LT",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p11.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p11.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p11-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p11-t1.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p11.jpg"
+        "label": "Single Tile",
+        "url": "/tiles/swatches/sekol-p11-t1.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1725,16 +1757,28 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Birds Branch Wooden Wall Tile 10428",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p12.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p12.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p12-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p12-hlb.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p12.jpg"
+        "label": "Light (LT)",
+        "url": "/tiles/swatches/sekol-p12-lt.jpg"
+      },
+      {
+        "label": "Highlighter B (HL1-B)",
+        "url": "/tiles/swatches/sekol-p12-hlb.jpg"
+      },
+      {
+        "label": "Highlighter A (HL1-A)",
+        "url": "/tiles/swatches/sekol-p12-hla.jpg"
+      },
+      {
+        "label": "Dark (DK)",
+        "url": "/tiles/swatches/sekol-p12-dk.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1744,16 +1788,16 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "3D Geometric Floral Highlight 10453-HL1",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p13.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p13.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p13-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p13-t1.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p13.jpg"
+        "label": "Single Tile",
+        "url": "/tiles/swatches/sekol-p13-t1.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1763,16 +1807,24 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Colorful Mosaic Floral Wall Tile 10991",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p14.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p14.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p14-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p14-hl.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p14.jpg"
+        "label": "Light (LT)",
+        "url": "/tiles/swatches/sekol-p14-lt.jpg"
+      },
+      {
+        "label": "Highlighter (HL1)",
+        "url": "/tiles/swatches/sekol-p14-hl.jpg"
+      },
+      {
+        "label": "Dark (DK)",
+        "url": "/tiles/swatches/sekol-p14-dk.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1782,16 +1834,24 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Purple Marble Lily Decor Tile 13136",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p15.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p15.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p15-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p15-hl.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p15.jpg"
+        "label": "Light (LT)",
+        "url": "/tiles/swatches/sekol-p15-lt.jpg"
+      },
+      {
+        "label": "Highlighter (HL1)",
+        "url": "/tiles/swatches/sekol-p15-hl.jpg"
+      },
+      {
+        "label": "Dark (DK)",
+        "url": "/tiles/swatches/sekol-p15-dk.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1801,16 +1861,24 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Blue Ocean Wave Marble Tile 13152",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p16.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p16.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p16-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p16-hl.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p16.jpg"
+        "label": "Light (LT)",
+        "url": "/tiles/swatches/sekol-p16-lt.jpg"
+      },
+      {
+        "label": "Highlighter (HL1)",
+        "url": "/tiles/swatches/sekol-p16-hl.jpg"
+      },
+      {
+        "label": "Dark (DK)",
+        "url": "/tiles/swatches/sekol-p16-dk.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1820,16 +1888,28 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Floral Hummingbird Decor 13365 Tile",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p17.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p17.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p17-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p17-hla.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p17.jpg"
+        "label": "Light (LT)",
+        "url": "/tiles/swatches/sekol-p17-lt.jpg"
+      },
+      {
+        "label": "Highlighter A (HL1-A)",
+        "url": "/tiles/swatches/sekol-p17-hla.jpg"
+      },
+      {
+        "label": "Highlighter B (HL1-B)",
+        "url": "/tiles/swatches/sekol-p17-hlb.jpg"
+      },
+      {
+        "label": "Dark (DK)",
+        "url": "/tiles/swatches/sekol-p17-dk.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1839,16 +1919,24 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Geometric Ogee Blue Gold 13389",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p18.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p18.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p18-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p18-hl.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p18.jpg"
+        "label": "Light (LT)",
+        "url": "/tiles/swatches/sekol-p18-lt.jpg"
+      },
+      {
+        "label": "Highlighter (HL1)",
+        "url": "/tiles/swatches/sekol-p18-hl.jpg"
+      },
+      {
+        "label": "Dark (DK)",
+        "url": "/tiles/swatches/sekol-p18-dk.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1858,16 +1946,16 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "3D Weave Floral Decor 13431-HL1",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p19.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p19.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p19-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p19-t1.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p19.jpg"
+        "label": "Single Tile",
+        "url": "/tiles/swatches/sekol-p19-t1.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1877,16 +1965,24 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Blue Veined Abstract 13446 Tile",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p20.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p20.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p20-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p20-hl.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p20.jpg"
+        "label": "Light (LT)",
+        "url": "/tiles/swatches/sekol-p20-lt.jpg"
+      },
+      {
+        "label": "Highlighter (HL1)",
+        "url": "/tiles/swatches/sekol-p20-hl.jpg"
+      },
+      {
+        "label": "Dark (DK)",
+        "url": "/tiles/swatches/sekol-p20-dk.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1896,16 +1992,24 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "White Lily Floral Decor 13834",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p21.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p21.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p21-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p21-hl.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p21.jpg"
+        "label": "Light (LT)",
+        "url": "/tiles/swatches/sekol-p21-lt.jpg"
+      },
+      {
+        "label": "Highlighter (HL1)",
+        "url": "/tiles/swatches/sekol-p21-hl.jpg"
+      },
+      {
+        "label": "Dark (DK)",
+        "url": "/tiles/swatches/sekol-p21-dk.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1915,16 +2019,28 @@ export const PDF_TILES = [
     "category": "kitchen",
     "brand": "SEKOL Ceramics",
     "name": "Kitchen Tea Decor 19024 19025",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p22.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p22.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p22-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p22-19024-hl1.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p22.jpg"
+        "label": "Dark (19024-DK)",
+        "url": "/tiles/swatches/sekol-p22-19024-dk.jpg"
+      },
+      {
+        "label": "Teapot Flowers (19024-HL1)",
+        "url": "/tiles/swatches/sekol-p22-19024-hl1.jpg"
+      },
+      {
+        "label": "Coffee Set (19024-HL2)",
+        "url": "/tiles/swatches/sekol-p22-19024-hl2.jpg"
+      },
+      {
+        "label": "Blue Teapot (19025-HL1)",
+        "url": "/tiles/swatches/sekol-p22-19025-hl1.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1934,16 +2050,28 @@ export const PDF_TILES = [
     "category": "bathroom",
     "brand": "SEKOL Ceramics",
     "name": "Ocean Dolphins Marine Decor 21008",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p23.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p23.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p23-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p23-hl1.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p23.jpg"
+        "label": "Light (LT)",
+        "url": "/tiles/swatches/sekol-p23-lt.jpg"
+      },
+      {
+        "label": "Highlighter 1 (HL1)",
+        "url": "/tiles/swatches/sekol-p23-hl1.jpg"
+      },
+      {
+        "label": "Highlighter 2 (HL2)",
+        "url": "/tiles/swatches/sekol-p23-hl2.jpg"
+      },
+      {
+        "label": "Dark (DK)",
+        "url": "/tiles/swatches/sekol-p23-dk.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1953,16 +2081,16 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Special Color Black Wall Tile",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p24.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p24.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p24-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p24-single.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p24.jpg"
+        "label": "Single Tile",
+        "url": "/tiles/swatches/sekol-p24-single.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1972,16 +2100,16 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Special Color Blood Red Tile",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p25.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p25.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p25-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p25-single.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p25.jpg"
+        "label": "Single Tile",
+        "url": "/tiles/swatches/sekol-p25-single.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -1991,16 +2119,16 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Special Color Bottle Green Tile",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p26.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p26.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p26-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p26-single.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p26.jpg"
+        "label": "Single Tile",
+        "url": "/tiles/swatches/sekol-p26-single.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -2010,16 +2138,16 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Cobalt Blue Wall Tile",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p27.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p27.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p27-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p27-single.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p27.jpg"
+        "label": "Single Tile",
+        "url": "/tiles/swatches/sekol-p27-single.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -2029,10 +2157,10 @@ export const PDF_TILES = [
     "category": "elevation",
     "brand": "SEKOL Ceramics",
     "name": "Elevation Collection 14008 EL",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p28-t1.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p28-set.jpg",
     "swatchUrl": "/tiles/swatches/sekol-p28-t1.jpg",
     "isSquareSwatch": false,
     "swatches": [
@@ -2068,10 +2196,10 @@ export const PDF_TILES = [
     "category": "elevation",
     "brand": "SEKOL Ceramics",
     "name": "Elevation Collection 14250 ELE",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p29-t1.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p29-set.jpg",
     "swatchUrl": "/tiles/swatches/sekol-p29-t1.jpg",
     "isSquareSwatch": false,
     "swatches": [
@@ -2107,16 +2235,16 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Fenta Special Color Tile",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p30.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p30.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p30-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p30-single.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p30.jpg"
+        "label": "Single Tile",
+        "url": "/tiles/swatches/sekol-p30-single.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -2126,16 +2254,36 @@ export const PDF_TILES = [
     "category": "bathroom",
     "brand": "SEKOL Ceramics",
     "name": "Fish Collection 10520 Poster",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p31.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p31.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p31-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p31-p1a.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p31.jpg"
+        "label": "Light (10520-LT)",
+        "url": "/tiles/swatches/sekol-p31-lt.jpg"
+      },
+      {
+        "label": "Dolphins Poster A",
+        "url": "/tiles/swatches/sekol-p31-p1a.jpg"
+      },
+      {
+        "label": "Fish Poster B",
+        "url": "/tiles/swatches/sekol-p31-p1b.jpg"
+      },
+      {
+        "label": "Floral Hanging HL2-A",
+        "url": "/tiles/swatches/sekol-p31-hl2a.jpg"
+      },
+      {
+        "label": "Birds & Lotus HL2-B",
+        "url": "/tiles/swatches/sekol-p31-hl2b.jpg"
+      },
+      {
+        "label": "Dark Water (10520-DK)",
+        "url": "/tiles/swatches/sekol-p31-dk.jpg"
       }
     ],
     "hasCleanSwatch": true
@@ -2145,16 +2293,16 @@ export const PDF_TILES = [
     "category": "wall",
     "brand": "SEKOL Ceramics",
     "name": "Super White Glossy Wall Tile",
-    "size": "300 × 450 mm / Concept Series",
+    "size": "300 × 450 mm (18×12 in)",
     "finish": "High Glossy",
     "thickness": "8.5 mm",
-    "imageUrl": "/tiles/swatches/sekol-p32.jpg",
-    "swatchUrl": "/tiles/swatches/sekol-p32.jpg",
+    "imageUrl": "/tiles/rooms/sekol-p32-set.jpg",
+    "swatchUrl": "/tiles/swatches/sekol-p32-single.jpg",
     "isSquareSwatch": false,
     "swatches": [
       {
-        "label": "Pattern",
-        "url": "/tiles/swatches/sekol-p32.jpg"
+        "label": "Single Tile",
+        "url": "/tiles/swatches/sekol-p32-single.jpg"
       }
     ],
     "hasCleanSwatch": true

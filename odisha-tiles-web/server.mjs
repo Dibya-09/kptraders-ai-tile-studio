@@ -66,7 +66,7 @@ function loadTileAsset(tileImageUrl) {
   if (!tileImageUrl || typeof tileImageUrl !== 'string') return null;
   const relPath = tileImageUrl.replace(/^\//, '');
   const fullPath = path.resolve('public', relPath);
-  if (!fullPath.startsWith(PUBLIC_TILES_DIR) || !fs.existsSync(fullPath)) return null;
+  if (!fullPath.startsWith(PUBLIC_TILES_DIR + path.sep) || !fs.existsSync(fullPath)) return null;
   const ext = path.extname(fullPath).toLowerCase();
   const mimeType = ext === '.png' ? 'image/png' : 'image/jpeg';
   const buffer = fs.readFileSync(fullPath);
@@ -111,12 +111,17 @@ async function blobToBase64(blob) {
   return buf.toString('base64');
 }
 
-async function runFastQwenImageEdit(blobs, prompt, fallbackPrompt = prompt) {
+async function runFastQwenImageEdit(blobs, prompt, fallbackPrompt = prompt, preferMaskSpace = false, outSize = null) {
   const attempts = [];
 
-  for (const sp of HF_SPACES) {
+  // When a mask (3rd image) is provided, prioritize linoyts first because it actually
+  // accepts all 3 images (prithivMLmods accepts max 2 and would silently drop the mask).
+  const orderedSpaces = preferMaskSpace
+    ? [...HF_SPACES].sort((a, b) => (a.kind === 'gallery-infer' ? -1 : b.kind === 'gallery-infer' ? 1 : 0))
+    : HF_SPACES;
+
+  for (const sp of orderedSpaces) {
     if (sp.kind === 'prithiv-edit') {
-      // Primary: fast 4-step Rapid-AIO-V19 multi-image endpoint (accepts JSON array of base64 images)
       attempts.push({
         ...sp,
         blobs: blobs.slice(0, 2),
@@ -124,14 +129,18 @@ async function runFastQwenImageEdit(blobs, prompt, fallbackPrompt = prompt) {
         label: `${sp.id} (${sp.lora}, 2-img, ${sp.steps} steps)`,
       });
     } else {
+      const w = outSize?.width || sp.size;
+      const h = outSize?.height || sp.size;
       if (blobs.length > 2) {
-        attempts.push({ ...sp, blobs, prompt, label: `${sp.id} (${blobs.length}-img ${sp.size}px)` });
+        attempts.push({ ...sp, blobs, prompt, width: w, height: h, label: `${sp.id} (${blobs.length}-img ${w}x${h})` });
       }
       attempts.push({
         ...sp,
         blobs: blobs.slice(0, 2),
         prompt: fallbackPrompt,
-        label: `${sp.id} (2-img ${sp.size}px)`,
+        width: w,
+        height: h,
+        label: `${sp.id} (2-img ${w}x${h})`,
       });
     }
   }
@@ -175,8 +184,8 @@ async function runFastQwenImageEdit(blobs, prompt, fallbackPrompt = prompt) {
           randomize_seed: true,
           true_guidance_scale: cfg.guidance,
           num_inference_steps: cfg.steps,
-          height: cfg.size,
-          width: cfg.size,
+          height: cfg.height || cfg.size,
+          width: cfg.width || cfg.size,
           rewrite_prompt: cfg.rewrite,
         });
 
@@ -218,10 +227,13 @@ async function handleGenerateSurface(req, res) {
   try {
     const body = await readJsonBody(req);
     const {
+      mode = 'apply',
       roomImageBase64,
       roomMimeType = 'image/jpeg',
       maskImageBase64 = '',
       coverageLabel = '',
+      targetWidth = 0,
+      targetHeight = 0,
       tileImageUrl,
       tileName = 'Selected Tile',
       tileBrand = 'KPTraders Collection',
@@ -250,13 +262,22 @@ async function handleGenerateSurface(req, res) {
       inputBlobs.push(new Blob([maskBuf], { type: 'image/png' }));
     }
 
-    const basePrompt = `Keep the exact camera angle, architecture, switches, electrical sockets, trim, shadows, and lighting of Image 1 unchanged. Cover ${targetDesc} of Image 1 completely with realistic neatly aligned ceramic/stone tiles matching the exact color, texture, and pattern of Image 2 (${tileBrand} - ${tileName}, ${tileSize}, ${tileFinish}), with thin straight grout lines and natural "${tileFinish}" light reflection. Ignore any text, logos, grey headers, or sample sinks in Image 2. Photorealistic result. ${extraNotes}`;
+    const basePrompt =
+      mode === 'relight'
+        ? `This is a relighting and realism polish task, NOT a redesign. Image 1 already has the EXACT required tiles placed on ${targetDesc}. Do NOT change, replace, repaint, rearrange, or invent any tile pattern, motif, color, or grout line in Image 1. Keep every tile strictly faithful to Image 2 (${tileBrand} - ${tileName}, ${tileSize}, ${tileFinish}), and keep all unpainted walls, trim, switches, sockets, and fixtures sharp and unchanged. ONLY blend natural room lighting, soft shadows, subtle "${tileFinish}" reflections, and crisp seam edges where tiles meet the wall and fixtures. Photorealistic interior photograph. ${extraNotes}`
+        : `Keep the exact camera angle, architecture, switches, electrical sockets, trim, shadows, and lighting of Image 1 unchanged. Cover ${targetDesc} of Image 1 completely with realistic neatly aligned ceramic/stone tiles matching the exact color, texture, and pattern of Image 2 (${tileBrand} - ${tileName}, ${tileSize}, ${tileFinish}), with thin straight grout lines and natural "${tileFinish}" light reflection. Ignore any text, logos, grey headers, or sample sinks in Image 2. Photorealistic result. ${extraNotes}`;
     const maskedPrompt = maskImageBase64
-      ? `${basePrompt} Image 3 is a black-and-white mask where WHITE marks the exact area to cover with tiles and BLACK marks areas that must remain completely untouched.`
+      ? `${basePrompt} Image 3 is a black-and-white mask where WHITE marks the exact area to polish/cover with tiles and BLACK marks areas that must remain completely untouched.`
       : basePrompt;
 
-    console.log(`Generating single surface (${surfaceTarget}${maskImageBase64 ? ' + mask' : ''})...`);
-    const outcome = await runFastQwenImageEdit(inputBlobs, maskedPrompt, basePrompt);
+    const snapDim = (n) => Math.max(256, Math.min(1024, Math.round(n / 16) * 16));
+    const outSize =
+      Number(targetWidth) > 0 && Number(targetHeight) > 0
+        ? { width: snapDim(Number(targetWidth)), height: snapDim(Number(targetHeight)) }
+        : null;
+
+    console.log(`Generating surface (${mode}, ${surfaceTarget}${maskImageBase64 ? ' + mask' : ''}${outSize ? `, ${outSize.width}x${outSize.height}` : ''})...`);
+    const outcome = await runFastQwenImageEdit(inputBlobs, maskedPrompt, basePrompt, Boolean(maskImageBase64), outSize);
     return sendJson(res, 200, outcome);
   } catch (err) {
     console.error('Surface generation error:', err.message);
