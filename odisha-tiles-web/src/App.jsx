@@ -44,9 +44,9 @@ const SHOWROOM_INFO = {
       phoneDisplay: '+91 81449 95547',
     },
   ],
-  address: 'Showroom Address, Odisha (Update in App.jsx)',
+  address: 'VIP Road, Garapur, Kendrapara, Odisha',
   timings: 'Mon – Sun · 9:30 AM – 8:00 PM',
-  mapsUrl: 'https://maps.google.com/?q=Odisha+India',
+  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=VIP+Road+Garapur+Kendrapara+Odisha',
 };
 
 function makeWhatsappUrl(contact, message) {
