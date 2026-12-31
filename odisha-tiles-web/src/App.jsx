@@ -21,18 +21,37 @@ import RangeTileStudio from './components/RangeTileStudio';
 const ITEMS_PER_PAGE = 6;
 const SHORTLIST_STORAGE_KEY = 'kptraders_saved_tiles_v1';
 
-// Editable Showroom Details — update real WhatsApp number, address & Google Maps link here
+// Editable Showroom Details — update real WhatsApp numbers, address & Google Maps link here
 const BUSINESS_NAME = 'KPTraders';
 const OWNER_NAME = 'Ranjit Baral';
 const SHOWROOM_INFO = {
-  // Keep 91 at front for India (placeholder — replace with Ranjit Baral's real WhatsApp number)
-  whatsapp: '919876543210',
-  phoneDisplay: '+91 98765 43210',
+  // Replace both numbers with real 10-digit WhatsApp numbers (keep 91 at front for India)
+  contacts: [
+    {
+      id: 'ranjit',
+      name: 'Ranjit Baral',
+      shortName: 'Ranjit Baral',
+      role: 'Proprietor',
+      whatsapp: '917008577066',
+      phoneDisplay: '+91 70085 77066',
+    },
+    {
+      id: 'dibya',
+      name: 'Dibya Prakash Baral',
+      shortName: 'Dibya',
+      role: 'Online & Site Support',
+      whatsapp: '918144995547',
+      phoneDisplay: '+91 81449 95547',
+    },
+  ],
   address: 'Showroom Address, Odisha (Update in App.jsx)',
   timings: 'Mon – Sun · 9:30 AM – 8:00 PM',
   mapsUrl: 'https://maps.google.com/?q=Odisha+India',
 };
-const SHOP_WHATSAPP = SHOWROOM_INFO.whatsapp;
+
+function makeWhatsappUrl(contact, message) {
+  return `https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(message)}`;
+}
 
 const FAQ_ITEMS = [
   {
@@ -256,17 +275,20 @@ export default function App() {
     .map((id) => TILES.find((t) => t.id === id))
     .filter(Boolean);
 
-  const shortlistWhatsappUrl = `https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(
-    `Namaskar ${OWNER_NAME} (${BUSINESS_NAME})!\n` +
-      `I shortlisted ${savedTiles.length} design(s) from your website:\n` +
-      savedTiles.map((t, i) => `${i + 1}. ${t.name} (${t.brand}, ${t.size})`).join('\n') +
-      `\nServices needed: ${[
-        'Tiles & Marble',
-        needTransport ? 'Transport' : null,
-        needMasons ? 'Masons' : null,
-      ].filter(Boolean).join(' + ')}\n` +
-      `Please share availability and best showroom estimate.`
-  )}`;
+  const buildShortlistMessage = (contact) =>
+    `Namaskar ${contact.name} (${BUSINESS_NAME})!\n` +
+    `I shortlisted ${savedTiles.length} design(s) from your website:\n` +
+    savedTiles.map((t, i) => `${i + 1}. ${t.name} (${t.brand}, ${t.size})`).join('\n') +
+    `\nServices needed: ${[
+      'Tiles & Marble',
+      needTransport ? 'Transport' : null,
+      needMasons ? 'Masons' : null,
+    ].filter(Boolean).join(' + ')}\n` +
+    `Please share availability and best showroom estimate.`;
+  const shortlistWhatsappUrl = makeWhatsappUrl(
+    SHOWROOM_INFO.contacts[0],
+    buildShortlistMessage(SHOWROOM_INFO.contacts[0])
+  );
 
   const brandOptions = ['All Brands', ...new Set(TILES.map((t) => t.brand))];
   const visibleCategories = CATEGORIES.filter(
@@ -304,16 +326,18 @@ export default function App() {
     needMasons ? 'Skilled Mason / Labour Team' : null,
   ].filter(Boolean).join(' + ');
 
-  const whatsappText = encodeURIComponent(
-    `Namaskar ${OWNER_NAME} (${BUSINESS_NAME})!\n` +
-      `Customer: ${customerName || 'Website Visitor'}\n` +
-      `Delivery District: ${district}\n` +
-      `Services Required: ${selectedServices}\n` +
-      `Selected Design: ${quoteTile?.name} (${quoteTile?.brand}, ${quoteTile?.size})\n` +
-      `Area: ${areaSqFt} sq.ft (~${boxesNeeded} boxes including 7% mason margin)\n` +
-      `Please share availability and complete estimate.`
+  const buildQuoteMessage = (contact) =>
+    `Namaskar ${contact.name} (${BUSINESS_NAME})!\n` +
+    `Customer: ${customerName || 'Website Visitor'}\n` +
+    `Delivery District: ${district}\n` +
+    `Services Required: ${selectedServices}\n` +
+    `Selected Design: ${quoteTile?.name} (${quoteTile?.brand}, ${quoteTile?.size})\n` +
+    `Area: ${areaSqFt} sq.ft (~${boxesNeeded} boxes including 7% mason margin)\n` +
+    `Please share availability and complete estimate.`;
+  const whatsappUrl = makeWhatsappUrl(
+    SHOWROOM_INFO.contacts[0],
+    buildQuoteMessage(SHOWROOM_INFO.contacts[0])
   );
-  const whatsappUrl = `https://wa.me/${SHOP_WHATSAPP}?text=${whatsappText}`;
 
   const roomPlanSummary = ROOM_SURFACE_DEFS.map((def) => {
     const s = roomSurfaces[def.key];
@@ -321,11 +345,10 @@ export default function App() {
     return `${def.label}: ${s.plain ? 'Plain Paint' : `${t?.name} (${t?.brand})`}`;
   }).join('\n');
 
-  const wholeRoomWhatsappUrl = `https://wa.me/${SHOP_WHATSAPP}?text=${encodeURIComponent(
-    `Namaskar ${OWNER_NAME} (${BUSINESS_NAME})!\n` +
-      `I designed a full ${roomType} on your website:\n${roomPlanSummary}\n` +
-      `Please share stock availability and best Odisha showroom rates!`
-  )}`;
+  const buildWholeRoomMessage = (contact) =>
+    `Namaskar ${contact.name} (${BUSINESS_NAME})!\n` +
+    `I designed a full ${roomType} on your website:\n${roomPlanSummary}\n` +
+    `Please share stock availability and best Odisha showroom rates!`;
 
   function changeCategory(catId) {
     setSelectedCategory(catId);
@@ -1139,22 +1162,25 @@ export default function App() {
                   {roomBuilding ? roomProgressText || 'Building Room...' : 'Generate Individual Surfaces + Whole Room'}
                 </button>
 
-                <a
-                  href={wholeRoomWhatsappUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{
-                    textDecoration: 'none',
-                    padding: '0.68rem 1.15rem',
-                    borderRadius: '10px',
-                    border: '1px solid #575049',
-                    color: '#fff',
-                    fontWeight: 600,
-                    fontSize: '0.88rem',
-                  }}
-                >
-                  Send Room Tile Plan to {OWNER_NAME}
-                </a>
+                {SHOWROOM_INFO.contacts.map((c) => (
+                  <a
+                    key={c.id}
+                    href={makeWhatsappUrl(c, buildWholeRoomMessage(c))}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      textDecoration: 'none',
+                      padding: '0.68rem 1.05rem',
+                      borderRadius: '10px',
+                      border: '1px solid #575049',
+                      color: '#fff',
+                      fontWeight: 600,
+                      fontSize: '0.84rem',
+                    }}
+                  >
+                    Send Room Plan to {c.shortName}
+                  </a>
+                ))}
               </div>
 
               {generatedSurfaces.length > 0 && (
@@ -1533,22 +1559,36 @@ export default function App() {
                 Need Skilled Masons / Labour
               </label>
             </div>
-            <a href={whatsappUrl} target="_blank" rel="noreferrer" className="btn-primary" style={{ textDecoration: 'none', textAlign: 'center', marginTop: '0.25rem' }}>
-              Enquire With {BUSINESS_NAME} on WhatsApp
-            </a>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.55rem', marginTop: '0.25rem' }}>
+              {SHOWROOM_INFO.contacts.map((c, idx) => (
+                <a
+                  key={c.id}
+                  href={makeWhatsappUrl(c, buildQuoteMessage(c))}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={idx === 0 ? 'btn-primary' : 'btn-secondary'}
+                  style={{ textDecoration: 'none', textAlign: 'center', fontSize: '0.84rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
+                >
+                  <MessageCircle size={15} />
+                  WhatsApp {c.shortName}
+                </a>
+              ))}
+            </div>
           </div>
         </div>
 
         {/* Showroom Contact Strip */}
         <div className="showroom-strip">
-          <a href={`tel:${SHOWROOM_INFO.phoneDisplay.replace(/\s+/g, '')}`} className="showroom-info-card">
-            <div className="service-icon-box" style={{ width: '38px', height: '38px' }}><Phone size={17} /></div>
-            <div>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Call Showroom</div>
-              <div style={{ fontSize: '0.9rem', fontWeight: 700 }}>{SHOWROOM_INFO.phoneDisplay}</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Prop. {OWNER_NAME}</div>
-            </div>
-          </a>
+          {SHOWROOM_INFO.contacts.map((c) => (
+            <a key={c.id} href={`tel:${c.phoneDisplay.replace(/\s+/g, '')}`} className="showroom-info-card">
+              <div className="service-icon-box" style={{ width: '38px', height: '38px' }}><Phone size={17} /></div>
+              <div>
+                <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{c.role}</div>
+                <div style={{ fontSize: '0.9rem', fontWeight: 700 }}>{c.name}</div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{c.phoneDisplay}</div>
+              </div>
+            </a>
+          ))}
           <a href={SHOWROOM_INFO.mapsUrl} target="_blank" rel="noreferrer" className="showroom-info-card">
             <div className="service-icon-box" style={{ width: '38px', height: '38px' }}><MapPin size={17} /></div>
             <div>
@@ -1679,10 +1719,24 @@ export default function App() {
             </div>
 
             {savedTiles.length > 0 && (
-              <div style={{ padding: '1rem 1.25rem', borderTop: '1px solid var(--border)', background: '#fff', display: 'grid', gap: '0.55rem' }}>
-                <a href={shortlistWhatsappUrl} target="_blank" rel="noreferrer" className="btn-primary" style={{ textDecoration: 'none', textAlign: 'center' }}>
-                  Send {savedTiles.length} Saved Design{savedTiles.length === 1 ? '' : 's'} on WhatsApp
-                </a>
+              <div style={{ padding: '1rem 1.25rem', borderTop: '1px solid var(--border)', background: '#fff', display: 'grid', gap: '0.5rem' }}>
+                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-muted)', textAlign: 'center' }}>
+                  Send {savedTiles.length} saved design{savedTiles.length === 1 ? '' : 's'} on WhatsApp:
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                  {SHOWROOM_INFO.contacts.map((c, idx) => (
+                    <a
+                      key={c.id}
+                      href={makeWhatsappUrl(c, buildShortlistMessage(c))}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={idx === 0 ? 'btn-primary' : 'btn-secondary'}
+                      style={{ textDecoration: 'none', textAlign: 'center', fontSize: '0.8rem', padding: '0.62rem 0.5rem' }}
+                    >
+                      {c.shortName}
+                    </a>
+                  ))}
+                </div>
                 <button
                   type="button"
                   onClick={() => setSavedIds([])}
