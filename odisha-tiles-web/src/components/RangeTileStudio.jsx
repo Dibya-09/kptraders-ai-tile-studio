@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { UploadCloud, SplitSquareHorizontal } from 'lucide-react';
+import { UploadCloud, SplitSquareHorizontal, Camera, Image as ImageIcon, X } from 'lucide-react';
 
 async function readApiJson(res, fallbackMsg) {
   const text = await res.text();
@@ -511,7 +511,10 @@ export default function RangeTileStudio({
   const [compareMode, setCompareMode] = useState(false);
   const [splitPct, setSplitPct] = useState(50);
   const [dragOverUpload, setDragOverUpload] = useState(false);
+  const [showUploadPicker, setShowUploadPicker] = useState(false);
   const [touchEditMode, setTouchEditMode] = useState(false);
+  const cameraInputRef = useRef(null);
+  const galleryInputRef = useRef(null);
 
   // Interactive drag state
   const [draggingHandle, setDraggingHandle] = useState(null);
@@ -977,7 +980,18 @@ export default function RangeTileStudio({
 
   function handleWallUpload(e) {
     processWallFile(e.target.files?.[0]);
+    e.target.value = '';
+    setShowUploadPicker(false);
   }
+
+  useEffect(() => {
+    if (!showUploadPicker) return undefined;
+    const onKeyDown = (ev) => {
+      if (ev.key === 'Escape') setShowUploadPicker(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showUploadPicker]);
 
   function buildMaskCanvas() {
     const { width, height } = wallSize;
@@ -1129,8 +1143,10 @@ export default function RangeTileStudio({
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
           <span style={{ fontSize: '0.78rem', color: '#d7cfc4' }}>1. Wall Photo Upload (or drag &amp; drop)</span>
-          <label
+          <button
+            type="button"
             className={`studio-upload-dropzone${dragOverUpload ? ' dragging' : ''}`}
+            onClick={() => setShowUploadPicker(true)}
             onDragOver={(e) => { e.preventDefault(); setDragOverUpload(true); }}
             onDragLeave={() => setDragOverUpload(false)}
             onDrop={(e) => {
@@ -1138,6 +1154,7 @@ export default function RangeTileStudio({
               setDragOverUpload(false);
               processWallFile(e.dataTransfer.files?.[0]);
             }}
+            style={{ width: '100%', textAlign: 'left', color: '#fff' }}
           >
             <UploadCloud size={18} color="#e6a07e" style={{ flexShrink: 0 }} />
             <div style={{ minWidth: 0, lineHeight: 1.25 }}>
@@ -1145,11 +1162,160 @@ export default function RangeTileStudio({
                 {wallSourceName === 'sample-wall' ? 'Tap or drop wall photo' : wallSourceName}
               </div>
               <div style={{ fontSize: '0.67rem', color: '#9c948b' }}>
-                {wallSourceName === 'sample-wall' ? 'Using sample wall · JPG/PNG' : 'Click to replace photo'}
+                {wallSourceName === 'sample-wall' ? 'Camera or Gallery · JPG/PNG' : 'Tap to replace (Camera / Gallery)'}
               </div>
             </div>
-            <input type="file" accept="image/*" onChange={handleWallUpload} />
-          </label>
+          </button>
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handleWallUpload}
+            style={{ display: 'none' }}
+          />
+          <input
+            ref={galleryInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleWallUpload}
+            style={{ display: 'none' }}
+          />
+
+          {showUploadPicker && (
+            <div
+              onClick={() => setShowUploadPicker(false)}
+              style={{
+                position: 'fixed',
+                inset: 0,
+                zIndex: 260,
+                background: 'rgba(12, 10, 9, 0.72)',
+                backdropFilter: 'blur(6px)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '1rem',
+              }}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  width: '100%',
+                  maxWidth: '380px',
+                  background: '#221f1c',
+                  border: '1px solid #443d37',
+                  borderRadius: '18px',
+                  padding: '1.25rem',
+                  color: '#f5f0e8',
+                  boxShadow: '0 24px 60px rgba(0,0,0,0.55)',
+                  display: 'grid',
+                  gap: '0.85rem',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#e6a07e' }}>
+                      Wall Photo Source
+                    </div>
+                    <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '0.1rem' }}>
+                      Choose how to add photo
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Close upload options"
+                    onClick={() => setShowUploadPicker(false)}
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '50%',
+                      border: '1px solid #4a433d',
+                      background: '#2c2724',
+                      color: '#e6dfd5',
+                      display: 'grid',
+                      placeItems: 'center',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.7rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowUploadPicker(false);
+                      cameraInputRef.current?.click();
+                    }}
+                    style={{
+                      padding: '1rem 0.75rem',
+                      borderRadius: '14px',
+                      border: '1px solid #8a5136',
+                      background: '#33241c',
+                      color: '#fff',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: 'var(--accent)', display: 'grid', placeItems: 'center' }}>
+                      <Camera size={20} color="#fff" />
+                    </div>
+                    <span style={{ fontSize: '0.86rem', fontWeight: 700 }}>Camera</span>
+                    <span style={{ fontSize: '0.68rem', color: '#d7cfc4' }}>Take wall photo now</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowUploadPicker(false);
+                      galleryInputRef.current?.click();
+                    }}
+                    style={{
+                      padding: '1rem 0.75rem',
+                      borderRadius: '14px',
+                      border: '1px solid #4a433d',
+                      background: '#2b2724',
+                      color: '#fff',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: '#3e3833', display: 'grid', placeItems: 'center' }}>
+                      <ImageIcon size={20} color="#e6a07e" />
+                    </div>
+                    <span style={{ fontSize: '0.86rem', fontWeight: 700 }}>Gallery</span>
+                    <span style={{ fontSize: '0.68rem', color: '#cfc8be' }}>Pick saved photo</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowUploadPicker(false)}
+                  style={{
+                    padding: '0.52rem',
+                    borderRadius: '10px',
+                    border: '1px solid #443d37',
+                    background: 'transparent',
+                    color: '#cfc8be',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
