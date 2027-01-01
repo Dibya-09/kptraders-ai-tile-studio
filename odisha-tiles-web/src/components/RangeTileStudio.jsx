@@ -1472,9 +1472,10 @@ export default function RangeTileStudio({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
           gap: '1.15rem',
           alignItems: 'start',
+          minWidth: 0,
         }}
       >
         {/* Interactive Canvas Column */}
@@ -1484,6 +1485,7 @@ export default function RangeTileStudio({
             border: '1px solid #3c3631',
             borderRadius: '16px',
             overflow: 'hidden',
+            minWidth: 0,
           }}
         >
           <div
@@ -1679,7 +1681,7 @@ export default function RangeTileStudio({
               </svg>
             )}
 
-            {/* Corner Dots in Perspective Mode */}
+            {/* Corner Dots in Perspective Mode (clamped inside frame so never clipped) */}
             {!showOriginal &&
               mode === 'perspective' &&
               corners.map((c, idx) => (
@@ -1687,16 +1689,16 @@ export default function RangeTileStudio({
                   key={idx}
                   style={{
                     position: 'absolute',
-                    left: `${c.x * 100}%`,
-                    top: `${c.y * 100}%`,
-                    width: '16px',
-                    height: '16px',
-                    marginLeft: '-8px',
-                    marginTop: '-8px',
+                    left: `clamp(11px, ${c.x * 100}%, calc(100% - 11px))`,
+                    top: `clamp(11px, ${c.y * 100}%, calc(100% - 11px))`,
+                    width: '20px',
+                    height: '20px',
+                    marginLeft: '-10px',
+                    marginTop: '-10px',
                     borderRadius: '50%',
                     background: '#a64b2a',
-                    border: '2px solid #fff',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.5)',
+                    border: '2.5px solid #fff',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.55)',
                     pointerEvents: 'none',
                   }}
                 />
