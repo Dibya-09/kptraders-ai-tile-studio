@@ -623,7 +623,7 @@ export default function App() {
         }}
       >
         <div
-          className="container"
+          className="container site-nav-inner"
           style={{
             height: '68px',
             display: 'flex',
@@ -634,6 +634,7 @@ export default function App() {
         >
           <a href="#top" style={{ textDecoration: 'none', display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
             <strong
+              className="site-brand"
               style={{
                 fontFamily: 'var(--font-display)',
                 fontSize: '1.7rem',
@@ -653,12 +654,12 @@ export default function App() {
             <a href="#catalogue" className="nav-link nav-hide-sm">
               Collections
             </a>
-            <a href="#visualizer" className="nav-link">
+            <a href="#visualizer" className="nav-link nav-hide-sm">
               AI Studio
             </a>
             <a
               href="#quote"
-              className="btn-primary"
+              className="btn-primary nav-cta"
               style={{ textDecoration: 'none', padding: '0.5rem 1.05rem', fontSize: '0.82rem', borderRadius: '999px' }}
             >
               Enquire Now

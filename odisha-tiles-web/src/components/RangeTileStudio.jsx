@@ -511,6 +511,7 @@ export default function RangeTileStudio({
   const [compareMode, setCompareMode] = useState(false);
   const [splitPct, setSplitPct] = useState(50);
   const [dragOverUpload, setDragOverUpload] = useState(false);
+  const [touchEditMode, setTouchEditMode] = useState(false);
 
   // Interactive drag state
   const [draggingHandle, setDraggingHandle] = useState(null);
@@ -870,6 +871,8 @@ export default function RangeTileStudio({
 
   function handleOverlayPointerDown(e) {
     if (showOriginal) return;
+    // Allow smooth page scrolling on touch screens unless user toggles "Adjust Wall" on
+    if (e.pointerType === 'touch' && !touchEditMode) return;
     const pt = getNormalizedPoint(e);
     if (compareMode) {
       setSplitPct(Math.max(4, Math.min(96, Math.round(pt.x * 100))));
@@ -1246,6 +1249,7 @@ export default function RangeTileStudio({
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
+              flexWrap: 'wrap',
               fontSize: '0.74rem',
               color: '#e6a07e',
               fontWeight: 700,
@@ -1258,10 +1262,30 @@ export default function RangeTileStudio({
                 : mode === 'cutout'
                 ? 'DRAG A BOX OVER SWITCH / TAP / CORD TO KEEP SHARP'
                 : mode === 'range'
-                ? `CLICK / DRAG WALL — ${heightPct}% HEIGHT`
+                ? `WALL COVERAGE — ${heightPct}% HEIGHT`
                 : 'DRAG 4 CORNERS TO FIT ANGLED WALL'}
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', flexShrink: 0 }}>
+              <button
+                type="button"
+                className="touch-edit-toggle"
+                onClick={() => setTouchEditMode((v) => !v)}
+                style={{
+                  alignItems: 'center',
+                  gap: '0.28rem',
+                  padding: '0.22rem 0.6rem',
+                  borderRadius: '999px',
+                  border: touchEditMode ? '1px solid #e6a07e' : '1px solid #666',
+                  background: touchEditMode ? 'var(--accent)' : '#1c1917',
+                  color: '#fff',
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {touchEditMode ? 'Done (Scroll Page)' : 'Adjust on Photo'}
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -1310,7 +1334,7 @@ export default function RangeTileStudio({
               position: 'relative',
               background: '#141210',
               cursor: mode === 'range' ? 'ns-resize' : 'crosshair',
-              touchAction: 'none',
+              touchAction: touchEditMode ? 'none' : 'pan-y',
               userSelect: 'none',
               lineHeight: 0,
             }}
