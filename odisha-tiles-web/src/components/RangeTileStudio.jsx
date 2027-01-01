@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { UploadCloud, SplitSquareHorizontal, Camera, Image as ImageIcon, X } from 'lucide-react';
 
 async function readApiJson(res, fallbackMsg) {
@@ -345,38 +345,57 @@ function buildTilePatternCanvas(tileImg, cols, rows, aspectRatio, groutPx, grout
   return canvas;
 }
 
-// Auto-maps a multi-tile set's swatches to Bottom (Dark), Middle (Highlighter), Top (Light)
+// Auto-maps ALL swatches of a set into top-to-bottom wall bands (supports 1..6 tiles)
 function pickDefaultSetBands(tile) {
   const list = tile?.swatches || [];
   if (list.length === 0) {
     const u = tile?.swatchUrl || tile?.imageUrl || '';
-    return { dark: u, hl: u, light: u };
+    return [{ id: 'b0', label: 'Base', url: u, pct: 100 }];
   }
   if (list.length === 1) {
-    return { dark: list[0].url, hl: list[0].url, light: list[0].url };
+    return [{ id: 'b0', label: list[0].label || 'Base', url: list[0].url, pct: 100 }];
   }
-  const darkObj =
-    list.find((s) => /\b(dark|dk)\b/i.test(s.label)) ||
-    list.find((s) => /\bfloor\b/i.test(s.label)) ||
-    list[list.length - 1];
-  const hlObj =
-    list.find((s) => /\b(hl|hl1|hl2|hl1-a|highlighter|poster|teapot|coffee|kalash|bells)\b/i.test(s.label)) ||
-    list.find((s) => s.url !== darkObj.url) ||
-    list[0];
-  const lightObj =
-    list.find((s) => /\b(light|lt)\b/i.test(s.label)) ||
-    list.find((s) => s.url !== darkObj.url && s.url !== hlObj.url) ||
-    hlObj;
-  return {
-    dark: darkObj.url,
-    hl: hlObj.url,
-    light: lightObj.url,
+
+  // Sort intuitively top -> bottom: Light first, then Highlighters/Posters, then Dark, then Floor
+  const rankSwatch = (label = '') => {
+    if (/\b(light|lt)\b/i.test(label)) return 0;
+    if (/\b(hl|hl1|hl2|hl1-a|hl1-b|hl2-a|hl2-b|highlighter|poster|teapot|coffee|kalash|bells|bird|dolphin|fish|floral)\b/i.test(label)) return 1;
+    if (/\b(dark|dk)\b/i.test(label)) return 2;
+    if (/\bfloor\b/i.test(label)) return 3;
+    return 1.5;
   };
+
+  const ordered = list.slice(0, 6).map((s, idx) => ({ ...s, origIdx: idx }));
+  ordered.sort((a, b) => rankSwatch(a.label) - rankSwatch(b.label) || a.origIdx - b.origIdx);
+
+  // Choose balanced default percentages summing to 100%
+  const n = ordered.length;
+  let pcts;
+  if (n === 2) {
+    pcts = [55, 45];
+  } else if (n === 3) {
+    pcts = [42, 20, 38];
+  } else if (n === 4) {
+    const hasFloor = ordered.some((s) => /\bfloor\b/i.test(s.label));
+    pcts = hasFloor ? [32, 18, 28, 22] : [30, 20, 20, 30];
+  } else if (n === 5) {
+    pcts = [22, 18, 18, 20, 22];
+  } else {
+    const each = Math.floor(100 / n);
+    pcts = ordered.map((_, i) => (i === 0 ? 100 - each * (n - 1) : each));
+  }
+
+  return ordered.map((sw, idx) => ({
+    id: `band-${idx}`,
+    label: sw.label || `Tile ${idx + 1}`,
+    url: sw.url,
+    pct: pcts[idx],
+  }));
 }
 
-// Renders a full stacked set wall (Bottom Dark + Middle Highlighter + Top Light)
-// sharing one continuous grout grid so every row aligns cleanly like a real showroom wall.
-function buildFullSetPatternCanvas(bandImgs, bandSplits, cols, aspectRatio, groutPx, groutColor, addBorder, width = 960, height = 640, realistic = true) {
+// Renders N stacked tile bands (Top -> Bottom) sharing one continuous grout grid
+// so 2, 3, 4, 5, or 6 tiles in a set all align cleanly like a real showroom wall.
+function buildFullSetPatternCanvas(bandItems, cols, aspectRatio, groutPx, groutColor, addBorder, width = 960, height = 640, realistic = true) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -385,33 +404,33 @@ function buildFullSetPatternCanvas(bandImgs, bandSplits, cols, aspectRatio, grou
   ctx.fillStyle = groutColor;
   ctx.fillRect(0, 0, width, height);
 
+  const valid = (bandItems || []).filter((b) => b.img && b.pct > 0);
+  if (valid.length === 0) return canvas;
+
   const cellW = width / Math.max(1, cols);
   const cellH = cellW / aspectRatio;
   const effectiveRows = Math.ceil(height / cellH) + 1;
 
-  // Compute y cut lines from bottom upward (fractions of total tiled region height)
-  const darkFrac = Math.max(0, Math.min(1, bandSplits.darkPct / 100));
-  const hlFrac = Math.max(0, Math.min(1 - darkFrac, bandSplits.hlPct / 100));
-  const darkTopY = height * (1 - darkFrac);
-  const hlTopY = height * (1 - darkFrac - hlFrac);
+  // Build cumulative Y cut lines from TOP (0) -> BOTTOM (height)
+  const totalPct = valid.reduce((sum, b) => sum + b.pct, 0) || 100;
+  let acc = 0;
+  const cuts = valid.map((b) => {
+    acc += (b.pct / totalPct) * height;
+    return { endY: acc, img: b.img };
+  });
 
   for (let r = 0; r < effectiveRows; r++) {
     const rowTop = height - (r + 1) * cellH;
     const rowCenter = rowTop + cellH / 2;
-    let img = bandImgs.light || bandImgs.hl || bandImgs.dark;
-    if (rowCenter >= darkTopY && bandImgs.dark) {
-      img = bandImgs.dark;
-    } else if (rowCenter >= hlTopY && bandImgs.hl && hlFrac > 0.01) {
-      img = bandImgs.hl;
-    }
-    if (!img) continue;
+    const hit = cuts.find((c) => rowCenter <= c.endY) || cuts[cuts.length - 1];
+    if (!hit?.img) continue;
 
     for (let c = 0; c < cols; c++) {
       const x = c * cellW + groutPx / 2;
       const y = rowTop + groutPx / 2;
       const w = Math.max(1, cellW - groutPx);
       const h = Math.max(1, cellH - groutPx);
-      drawRealisticTileCell(ctx, img, x, y, w, h, r, c, groutPx, realistic);
+      drawRealisticTileCell(ctx, hit.img, x, y, w, h, r, c, groutPx, realistic);
     }
   }
 
@@ -448,30 +467,42 @@ export default function RangeTileStudio({
   const [wallSourceName, setWallSourceName] = useState('sample-wall');
   const [wallSize, setWallSize] = useState({ width: 960, height: 640 });
 
-  // Full Set Wall Mode (stack Dark bottom + Highlighter middle + Light top)
+  // Full Set Wall Mode (dynamic 1..6 stacked bands — supports 3-, 4-, 5- & 6-tile sets!)
   const [wallStyle, setWallStyle] = useState('single'); // 'single' | 'fullset'
-  const [darkBandPct, setDarkBandPct] = useState(38);
-  const [hlBandPct, setHlBandPct] = useState(20);
-  const [customBandUrls, setCustomBandUrls] = useState({});
-  const bandImgsRef = useRef({ dark: null, hl: null, light: null });
-
+  const [customBandsByTile, setCustomBandsByTile] = useState({});
+  const bandImgsByUrlRef = useRef({});
+  const tileKey = activeTile?.id || 'default';
   const tileSwatches = activeTile?.swatches || [];
-  const defaultBands = pickDefaultSetBands(activeTile);
-  const effectiveBandUrls = {
-    dark:
-      customBandUrls.dark && tileSwatches.some((s) => s.url === customBandUrls.dark)
-        ? customBandUrls.dark
-        : defaultBands.dark,
-    hl:
-      customBandUrls.hl && tileSwatches.some((s) => s.url === customBandUrls.hl)
-        ? customBandUrls.hl
-        : defaultBands.hl,
-    light:
-      customBandUrls.light && tileSwatches.some((s) => s.url === customBandUrls.light)
-        ? customBandUrls.light
-        : defaultBands.light,
-  };
-  const lightBandPct = Math.max(0, 100 - darkBandPct - hlBandPct);
+  const normalizedBands = useMemo(() => {
+    const raw = customBandsByTile[tileKey] || pickDefaultSetBands(activeTile);
+    if (raw.length <= 1) return raw.map((b) => ({ ...b, pct: 100 }));
+    const topPct = Math.max(0, 100 - raw.slice(1).reduce((s, b) => s + b.pct, 0));
+    return raw.map((b, idx) => (idx === 0 ? { ...b, pct: topPct } : b));
+  }, [customBandsByTile, tileKey, activeTile]);
+  const bandUrlsSignature = normalizedBands.map((b) => b.url).join('|');
+
+  function updateBands(updater) {
+    setCustomBandsByTile((prev) => {
+      const cur = prev[tileKey] || pickDefaultSetBands(activeTile);
+      return { ...prev, [tileKey]: updater(cur) };
+    });
+  }
+
+  function resetBandsForTile() {
+    setCustomBandsByTile((prev) => {
+      const next = { ...prev };
+      delete next[tileKey];
+      return next;
+    });
+  }
+
+  function setBandPct(idx, rawVal) {
+    updateBands((cur) => {
+      const othersSum = cur.slice(1).reduce((s, b, i) => (i + 1 === idx ? s : s + b.pct), 0);
+      const clamped = Math.max(5, Math.min(Math.max(5, 95 - othersSum), rawVal));
+      return cur.map((b, i) => (i === idx ? { ...b, pct: clamped } : b));
+    });
+  }
 
   // Selection mode: 'range' | 'perspective' | 'cutout'
   const [mode, setMode] = useState('range');
@@ -489,9 +520,13 @@ export default function RangeTileStudio({
       setHeightPct(100);
       setLeftPct(0);
       setRightPct(100);
-      setCustomBandUrls({});
+      setCustomBandsByTile((prev) => {
+        const next = { ...prev };
+        delete next[tileKey];
+        return next;
+      });
     }
-  }, [fullSetNonce]);
+  }, [fullSetNonce, tileKey]);
 
   // "Keep Original" fixture cutout rectangles (normalized 0..1)
   const [cutouts, setCutouts] = useState([]);
@@ -533,6 +568,10 @@ export default function RangeTileStudio({
   const shadowMapRef = useRef(null);
   const tileImgRef = useRef(null);
   const overlayRef = useRef(null);
+  const tilePatternCacheRef = useRef({ key: '', canvas: null });
+  const tileLayerRef = useRef(null);
+  const dragRafRef = useRef(null);
+  const pendingDragPtRef = useRef(null);
   const [renderVersion, setRenderVersion] = useState(0);
 
   // Active swatch URL (supports variant pills for Kothari Highlighter/Light/Dark/Floor)
@@ -564,25 +603,30 @@ export default function RangeTileStudio({
     };
   }, [effectiveSwatchUrl]);
 
-  // Load all 3 band images when in Full Set Wall Mode
+  // Load all active band images when in Full Set Wall Mode (supports up to 6 unique swatches)
   useEffect(() => {
     if (wallStyle !== 'fullset') return undefined;
     let cancelled = false;
-    const loadSafe = (url) => (url ? loadImage(url).catch(() => null) : Promise.resolve(null));
-    Promise.all([
-      loadSafe(effectiveBandUrls.dark),
-      loadSafe(effectiveBandUrls.hl),
-      loadSafe(effectiveBandUrls.light),
-    ]).then(([darkImg, hlImg, lightImg]) => {
-      if (!cancelled) {
-        bandImgsRef.current = { dark: darkImg, hl: hlImg, light: lightImg };
-        setRenderVersion((v) => v + 1);
-      }
+    const uniqueUrls = [...new Set(bandUrlsSignature.split('|').filter(Boolean))];
+    const missing = uniqueUrls.filter((u) => !(u in bandImgsByUrlRef.current));
+    if (missing.length === 0) return undefined;
+    Promise.all(
+      missing.map((url) =>
+        loadImage(url)
+          .then((img) => [url, img])
+          .catch(() => [url, null])
+      )
+    ).then((entries) => {
+      if (cancelled) return;
+      entries.forEach(([url, img]) => {
+        bandImgsByUrlRef.current[url] = img;
+      });
+      setRenderVersion((v) => v + 1);
     });
     return () => {
       cancelled = true;
     };
-  }, [wallStyle, effectiveBandUrls.dark, effectiveBandUrls.hl, effectiveBandUrls.light]);
+  }, [wallStyle, bandUrlsSignature]);
 
   // Helper to get active polygon (4 points normalized 0..1)
   const getActivePolygon = useCallback(() => {
@@ -620,9 +664,12 @@ export default function RangeTileStudio({
     ctx.clearRect(0, 0, width, height);
     ctx.drawImage(wallSrc, 0, 0, width, height);
 
+    const activeBandItems = normalizedBands.map((b) => ({
+      img: bandImgsByUrlRef.current[b.url] || null,
+      pct: b.pct,
+    }));
     const hasFullSetImg =
-      wallStyle === 'fullset' &&
-      (bandImgsRef.current.dark || bandImgsRef.current.hl || bandImgsRef.current.light);
+      wallStyle === 'fullset' && activeBandItems.some((item) => Boolean(item.img));
     if (showOriginal || (wallStyle === 'fullset' ? !hasFullSetImg : !tileImgRef.current)) return;
 
     // Optional Before/After interactive wipe: keep left side as raw wall photo
@@ -637,38 +684,56 @@ export default function RangeTileStudio({
     const poly = getActivePolygon();
     const px = poly.map((p) => ({ x: p.x * width, y: p.y * height }));
 
-    // Build tiled texture canvas (either single tile OR full stacked LT+HL+DK set)
-    const tileCanvas =
+    // Cache tiled texture canvas so dragging 4 corners / range / split never rebuilds all tiles
+    const targetW = Math.max(256, Math.round(width));
+    const targetH = Math.max(256, Math.round(height));
+    const patternKey =
       wallStyle === 'fullset'
-        ? buildFullSetPatternCanvas(
-            bandImgsRef.current,
-            { darkPct: darkBandPct, hlPct: hlBandPct },
-            tilesAcross,
-            tileRatio,
-            groutPx,
-            groutColor,
-            dadoBorder,
-            Math.max(256, Math.round(width)),
-            Math.max(256, Math.round(height)),
-            realisticDetail
-          )
-        : buildTilePatternCanvas(
-            tileImgRef.current,
-            tilesAcross,
-            4,
-            tileRatio,
-            groutPx,
-            groutColor,
-            dadoBorder,
-            Math.max(256, Math.round(width)),
-            Math.max(256, Math.round(height)),
-            realisticDetail
-          );
+        ? `fullset|${renderVersion}|${normalizedBands.map((b) => `${b.url}:${b.pct}`).join('|')}|${tilesAcross}|${tileRatio}|${groutPx}|${groutColor}|${dadoBorder}|${targetW}x${targetH}|${realisticDetail}`
+        : `single|${renderVersion}|${effectiveSwatchUrl}|${tilesAcross}|${tileRatio}|${groutPx}|${groutColor}|${dadoBorder}|${targetW}x${targetH}|${realisticDetail}`;
 
-    const tileLayer = document.createElement('canvas');
-    tileLayer.width = width;
-    tileLayer.height = height;
+    let tileCanvas;
+    if (tilePatternCacheRef.current.key === patternKey && tilePatternCacheRef.current.canvas) {
+      tileCanvas = tilePatternCacheRef.current.canvas;
+    } else {
+      tileCanvas =
+        wallStyle === 'fullset'
+          ? buildFullSetPatternCanvas(
+              activeBandItems,
+              tilesAcross,
+              tileRatio,
+              groutPx,
+              groutColor,
+              dadoBorder,
+              targetW,
+              targetH,
+              realisticDetail
+            )
+          : buildTilePatternCanvas(
+              tileImgRef.current,
+              tilesAcross,
+              4,
+              tileRatio,
+              groutPx,
+              groutColor,
+              dadoBorder,
+              targetW,
+              targetH,
+              realisticDetail
+            );
+      tilePatternCacheRef.current = { key: patternKey, canvas: tileCanvas };
+    }
+
+    if (!tileLayerRef.current) {
+      tileLayerRef.current = document.createElement('canvas');
+    }
+    const tileLayer = tileLayerRef.current;
+    if (tileLayer.width !== width || tileLayer.height !== height) {
+      tileLayer.width = width;
+      tileLayer.height = height;
+    }
     const tCtx = tileLayer.getContext('2d');
+    tCtx.clearRect(0, 0, width, height);
 
     const isAxisAlignedRect =
       Math.abs(px[0].y - px[1].y) < 1 &&
@@ -690,7 +755,7 @@ export default function RangeTileStudio({
       tCtx.drawImage(tileCanvas, minX, minY, regionW, regionH);
       tCtx.restore();
     } else {
-      const segs = 10;
+      const segs = draggingHandle ? 5 : 10;
       const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
       for (let j = 0; j < segs; j++) {
         const v0 = j / segs;
@@ -728,9 +793,10 @@ export default function RangeTileStudio({
 
     // Showroom clarity boost strictly on tiled layer (keeps whites crisp & dark veins rich)
     const brightFactor = (tileBrightness / 100).toFixed(2);
-    ctx.filter = realisticDetail
-      ? `brightness(${brightFactor}) contrast(1.08) saturate(1.08)`
-      : `brightness(${brightFactor})`;
+    ctx.filter =
+      realisticDetail && !draggingHandle
+        ? `brightness(${brightFactor}) contrast(1.08) saturate(1.08)`
+        : `brightness(${brightFactor})`;
     ctx.drawImage(tileLayer, 0, 0);
     ctx.filter = 'none';
 
@@ -859,8 +925,9 @@ export default function RangeTileStudio({
     splitPct,
     getActivePolygon,
     wallStyle,
-    darkBandPct,
-    hlBandPct,
+    normalizedBands,
+    effectiveSwatchUrl,
+    draggingHandle,
   ]);
 
   function getNormalizedPoint(e) {
@@ -914,32 +981,42 @@ export default function RangeTileStudio({
 
   function handleOverlayPointerMove(e) {
     if (!draggingHandle) return;
-    const pt = getNormalizedPoint(e);
-    if (draggingHandle === 'split') {
-      setSplitPct(Math.max(4, Math.min(96, Math.round(pt.x * 100))));
-    } else if (draggingHandle === 'cutout' && draftCutout) {
-      const x = Math.min(draftCutout.startX, pt.x);
-      const y = Math.min(draftCutout.startY, pt.y);
-      setDraftCutout({
-        ...draftCutout,
-        x,
-        y,
-        w: Math.abs(pt.x - draftCutout.startX),
-        h: Math.abs(pt.y - draftCutout.startY),
-      });
-    } else if (draggingHandle === 'height') {
-      setHeightPct(Math.max(10, Math.min(100, Math.round((1 - pt.y) * 100))));
-    } else if (draggingHandle === 'left') {
-      setLeftPct(Math.max(0, Math.min(rightPct - 10, Math.round(pt.x * 100))));
-    } else if (draggingHandle === 'right') {
-      setRightPct(Math.min(100, Math.max(leftPct + 10, Math.round(pt.x * 100))));
-    } else if (draggingHandle.startsWith('corner-')) {
-      const idx = Number(draggingHandle.split('-')[1]);
-      setCorners((prev) => prev.map((c, i) => (i === idx ? pt : c)));
-    }
+    pendingDragPtRef.current = getNormalizedPoint(e);
+    if (dragRafRef.current) return;
+    dragRafRef.current = window.requestAnimationFrame(() => {
+      dragRafRef.current = null;
+      const pt = pendingDragPtRef.current;
+      if (!pt) return;
+      if (draggingHandle === 'split') {
+        setSplitPct(Math.max(4, Math.min(96, Math.round(pt.x * 100))));
+      } else if (draggingHandle === 'cutout' && draftCutout) {
+        const x = Math.min(draftCutout.startX, pt.x);
+        const y = Math.min(draftCutout.startY, pt.y);
+        setDraftCutout({
+          ...draftCutout,
+          x,
+          y,
+          w: Math.abs(pt.x - draftCutout.startX),
+          h: Math.abs(pt.y - draftCutout.startY),
+        });
+      } else if (draggingHandle === 'height') {
+        setHeightPct(Math.max(10, Math.min(100, Math.round((1 - pt.y) * 100))));
+      } else if (draggingHandle === 'left') {
+        setLeftPct(Math.max(0, Math.min(rightPct - 10, Math.round(pt.x * 100))));
+      } else if (draggingHandle === 'right') {
+        setRightPct(Math.min(100, Math.max(leftPct + 10, Math.round(pt.x * 100))));
+      } else if (draggingHandle.startsWith('corner-')) {
+        const idx = Number(draggingHandle.split('-')[1]);
+        setCorners((prev) => prev.map((c, i) => (i === idx ? pt : c)));
+      }
+    });
   }
 
   function handleOverlayPointerUp() {
+    if (dragRafRef.current) {
+      window.cancelAnimationFrame(dragRafRef.current);
+      dragRafRef.current = null;
+    }
     if (draggingHandle === 'cutout' && draftCutout && draftCutout.w > 0.02 && draftCutout.h > 0.02) {
       setCutouts((prev) => [
         ...prev,
@@ -1082,7 +1159,7 @@ export default function RangeTileStudio({
 
       const styleNote =
         wallStyle === 'fullset'
-          ? `This is a full stacked tile set on one wall (bottom ${darkBandPct}% dark tiles, middle ${hlBandPct}% highlighter band, top ${lightBandPct}% light tiles). Preserve ALL THREE bands and their exact designs without mixing or shifting colors.`
+          ? `This is a full stacked tile set on one wall (${normalizedBands.length} bands from top to bottom: ${normalizedBands.map((b) => `${b.pct}% ${b.label}`).join(', ')}). Preserve ALL ${normalizedBands.length} bands and their exact designs without mixing or shifting colors.`
           : `Strictly preserve the exact tile pattern, colors, and grout grid already placed in ${coverageLabel}.`;
 
       const res = await fetch('/api/generate-room', {
@@ -1096,7 +1173,7 @@ export default function RangeTileStudio({
           coverageLabel,
           targetWidth,
           targetHeight,
-          tileImageUrl: wallStyle === 'fullset' ? effectiveBandUrls.hl || effectiveSwatchUrl : effectiveSwatchUrl,
+          tileImageUrl: wallStyle === 'fullset' ? normalizedBands[Math.floor(normalizedBands.length / 2)]?.url || effectiveSwatchUrl : effectiveSwatchUrl,
           tileName: wallStyle === 'fullset' ? `${activeTile.name} (Full Set)` : activeTile.name,
           tileBrand: activeTile.brand,
           tileSize: activeTile.size,
@@ -1819,52 +1896,122 @@ export default function RangeTileStudio({
 
           {activeTile?.swatches && activeTile.swatches.length > 1 && wallStyle === 'fullset' && (
             <div style={{ background: '#1c1917', border: '1px solid #3c3631', borderRadius: '12px', padding: '0.7rem', display: 'grid', gap: '0.55rem', fontSize: '0.73rem', color: '#d7cfc4' }}>
-              {[
-                { key: 'light', title: `Top (Light) · ${lightBandPct}%`, slider: null },
-                { key: 'hl', title: `Middle (Highlighter) · ${hlBandPct}%`, slider: { val: hlBandPct, min: 0, max: Math.max(0, 100 - darkBandPct), set: setHlBandPct } },
-                { key: 'dark', title: `Bottom (Dark) · ${darkBandPct}%`, slider: { val: darkBandPct, min: 10, max: 80, set: (v) => { setDarkBandPct(v); if (v + hlBandPct > 100) setHlBandPct(100 - v); } } },
-              ].map((band) => (
-                <div key={band.key} style={{ display: 'grid', gap: '0.28rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
-                    <span style={{ fontWeight: 700, color: '#e6a07e' }}>{band.title}</span>
-                    {band.slider && (
-                      <input
-                        type="range"
-                        min={band.slider.min}
-                        max={band.slider.max}
-                        value={band.slider.val}
-                        onChange={(e) => band.slider.set(Number(e.target.value))}
-                        style={{ width: '96px' }}
-                      />
-                    )}
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
-                    {activeTile.swatches.map((sw) => {
-                      const active = effectiveBandUrls[band.key] === sw.url;
-                      return (
-                        <button
-                          key={`${band.key}-${sw.url}`}
-                          type="button"
-                          title={`Set ${sw.label} for ${band.key}`}
-                          onClick={() => setCustomBandUrls((prev) => ({ ...prev, [band.key]: sw.url }))}
-                          style={{
-                            padding: 0,
-                            border: active ? '2px solid #e6a07e' : '1px solid #4a433d',
-                            borderRadius: '6px',
-                            overflow: 'hidden',
-                            width: '36px',
-                            height: '28px',
-                            cursor: 'pointer',
-                            background: '#111',
-                          }}
-                        >
-                          <img src={sw.url} alt={sw.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                        </button>
-                      );
-                    })}
-                  </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
+                <span style={{ fontWeight: 700, color: '#fff' }}>
+                  Stacked Bands ({normalizedBands.length} of {activeTile.swatches.length} tiles)
+                </span>
+                <div style={{ display: 'flex', gap: '0.35rem' }}>
+                  {normalizedBands.length < 6 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const unused = tileSwatches.find((sw) => !normalizedBands.some((b) => b.url === sw.url)) || tileSwatches[0];
+                        updateBands((cur) => {
+                          const share = Math.max(10, Math.round(100 / (cur.length + 1)));
+                          const scaled = cur.map((b) => ({ ...b, pct: Math.max(8, Math.round((b.pct * (100 - share)) / 100)) }));
+                          return [...scaled, { id: `band-${Date.now()}`, label: unused?.label || `Band ${cur.length + 1}`, url: unused?.url || '', pct: share }];
+                        });
+                      }}
+                      style={{
+                        padding: '0.18rem 0.5rem',
+                        borderRadius: '999px',
+                        border: '1px solid #8a5136',
+                        background: '#33241c',
+                        color: '#ffd9c7',
+                        fontSize: '0.67rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      + Add Band
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={resetBandsForTile}
+                    style={{
+                      padding: '0.18rem 0.5rem',
+                      borderRadius: '999px',
+                      border: '1px solid #4a433d',
+                      background: 'transparent',
+                      color: '#cfc8be',
+                      fontSize: '0.67rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Reset
+                  </button>
                 </div>
-              ))}
+              </div>
+
+              {normalizedBands.map((band, idx) => {
+                const posName = idx === 0 ? 'Top' : idx === normalizedBands.length - 1 ? 'Bottom' : `Mid ${idx}`;
+                return (
+                  <div key={band.id} style={{ display: 'grid', gap: '0.28rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
+                      <span style={{ fontWeight: 700, color: '#e6a07e', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {posName} ({band.label}) · {band.pct}%
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+                        {idx > 0 && (
+                          <input
+                            type="range"
+                            min={5}
+                            max={80}
+                            value={band.pct}
+                            onChange={(e) => setBandPct(idx, Number(e.target.value))}
+                            style={{ width: '82px' }}
+                          />
+                        )}
+                        {normalizedBands.length > 2 && (
+                          <button
+                            type="button"
+                            title="Remove band"
+                            onClick={() => updateBands((cur) => cur.filter((_, i) => i !== idx))}
+                            style={{
+                              padding: '0 0.35rem',
+                              borderRadius: '6px',
+                              border: '1px solid #4a433d',
+                              background: 'transparent',
+                              color: '#cfc8be',
+                              fontSize: '0.72rem',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+                      {activeTile.swatches.map((sw) => {
+                        const active = band.url === sw.url;
+                        return (
+                          <button
+                            key={`${band.id}-${sw.url}`}
+                            type="button"
+                            title={`Set ${sw.label} for ${posName}`}
+                            onClick={() => updateBands((cur) => cur.map((b, i) => (i === idx ? { ...b, url: sw.url, label: sw.label } : b)))}
+                            style={{
+                              padding: 0,
+                              border: active ? '2px solid #e6a07e' : '1px solid #4a433d',
+                              borderRadius: '6px',
+                              overflow: 'hidden',
+                              width: '36px',
+                              height: '28px',
+                              cursor: 'pointer',
+                              background: '#111',
+                            }}
+                          >
+                            <img src={sw.url} alt={sw.label} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
 
@@ -1890,7 +2037,6 @@ export default function RangeTileStudio({
                   title={`${tile.name} (${tile.brand})`}
                   onClick={() => {
                     setSelectedVariantUrl('');
-                    setCustomBandUrls({});
                     onSelectTileId?.(tile.id);
                   }}
                   style={{
