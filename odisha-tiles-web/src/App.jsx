@@ -54,6 +54,23 @@ function makeWhatsappUrl(contact, message) {
   return `https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(message)}`;
 }
 
+async function readApiJson(res, fallbackMsg) {
+  const text = await res.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    if (res.status === 404 || res.status === 405) {
+      throw new Error(
+        'AI backend is not hosted on the live preview yet — Instant Range Try-On works right here with no limits, or run "node server.mjs" locally for AI generation.'
+      );
+    }
+    throw new Error(fallbackMsg);
+  }
+  if (!res.ok) throw new Error(data?.error || fallbackMsg);
+  return data;
+}
+
 const FAQ_ITEMS = [
   {
     q: 'Do you arrange transport and tile-laying masons across Odisha?',
@@ -431,8 +448,7 @@ export default function App() {
             surfaceTarget: def.key,
           }),
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error || 'Surface generation failed');
+        const data = await readApiJson(res, 'Surface generation failed');
 
         latestSurfaces[def.key] = { ...s, generatedUrl: data.imageDataUrl, status: 'done', error: '' };
         updateRoomSurface(def.key, { generatedUrl: data.imageDataUrl, status: 'done', error: '' });
@@ -467,8 +483,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ surfaces: payloadSurfaces, roomType }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Could not generate whole-room shot');
+      const data = await readApiJson(res, 'Could not generate whole-room shot');
       setWholeRoomAiUrl(data.imageDataUrl);
     } catch (err) {
       setWholeRoomAiError(
@@ -521,8 +536,7 @@ export default function App() {
           extraNotes: aiNotes.trim(),
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Could not reach AI backend server.');
+      const data = await readApiJson(res, 'Could not reach AI backend server.');
       setAiResultUrl(data.imageDataUrl);
     } catch (err) {
       setAiError(

@@ -1,6 +1,23 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { UploadCloud, SplitSquareHorizontal } from 'lucide-react';
 
+async function readApiJson(res, fallbackMsg) {
+  const text = await res.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    if (res.status === 404 || res.status === 405) {
+      throw new Error(
+        'AI Polish backend is not hosted on the live preview yet — Instant Range Try-On works right here with no limits, or run "node server.mjs" locally for AI Polish.'
+      );
+    }
+    throw new Error(fallbackMsg);
+  }
+  if (!res.ok) throw new Error(data?.error || fallbackMsg);
+  return data;
+}
+
 const DEFAULT_CORNERS = [
   { x: 0.0, y: 0.5 }, // top-left
   { x: 1.0, y: 0.5 }, // top-right
@@ -1071,8 +1088,7 @@ export default function RangeTileStudio({
           extraNotes: `${styleNote} Keep the upper unpainted wall and any switches/sockets completely untouched.`,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'AI polish failed.');
+      const data = await readApiJson(res, 'AI polish failed.');
 
       const aiImg = await loadImage(data.imageDataUrl);
       polishCacheRef.current = { baseCanvas: baseSnap, maskCanvas: maskSnap, aiImg };
